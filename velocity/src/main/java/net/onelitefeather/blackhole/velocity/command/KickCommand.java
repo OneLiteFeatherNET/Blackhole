@@ -86,7 +86,7 @@ public final class KickCommand {
         }
         KickArguments.Parsed kick = (KickArguments.Parsed) parsed;
         String where = kick.target() == null ? null : KickMessages.subjectOf(kick.scope(), kick.target());
-        this.runner.kickPlayer(user.ownerHash(), kick.scope(), kick.target(), kick.reason(), new KickRunner.Listener() {
+        this.runner.kickPlayer(user.ownerHash(), kick.scope(), kick.target(), kick.reason(), sender.getUniqueId(), new KickRunner.Listener() {
             @Override
             public void accepted(@NotNull KickAccepted accepted) {
                 sender.sendMessage(KickMessages.sent(user.name()));

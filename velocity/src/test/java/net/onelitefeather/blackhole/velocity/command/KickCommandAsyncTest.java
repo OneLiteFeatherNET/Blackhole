@@ -15,6 +15,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Queue;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -25,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class KickCommandAsyncTest {
 
+    private static final UUID SENDER = UUID.fromString("00000000-0000-4000-8000-0000000000a1");
     private static final Duration EVERY = Duration.ofMillis(500);
     private static final Duration GIVE_UP = Duration.ofSeconds(15);
 
@@ -36,6 +38,7 @@ class KickCommandAsyncTest {
     private final MutableClock clock = new MutableClock();
     private final Queue<KickStatus> statuses = new ArrayDeque<>();
     private ApiException kickFailure;
+    private UUID kickSource;
 
     private final BackendGateway backend = (BackendGateway) Proxy.newProxyInstance(
             KickCommandAsyncTest.class.getClassLoader(), new Class<?>[]{BackendGateway.class},
@@ -43,6 +46,9 @@ class KickCommandAsyncTest {
                 backendCalls.add(method.getName());
                 return switch (method.getName()) {
                     case "kick", "kickMass" -> {
+                        if (method.getName().equals("kick")) {
+                            kickSource = (UUID) args[5];
+                        }
                         if (kickFailure != null) {
                             throw kickFailure;
                         }
@@ -96,15 +102,24 @@ class KickCommandAsyncTest {
 
     @Test
     void startingAKickCallsNothingOnTheCallingThread() {
-        this.runner.kickPlayer("owner", KickScope.NETWORK, null, "calm down", this.listener);
+        this.runner.kickPlayer("owner", KickScope.NETWORK, null, "calm down", SENDER, this.listener);
 
         assertTrue(this.backendCalls.isEmpty(), "nothing ran yet: " + this.backendCalls);
         assertEquals(1, this.executorQueue.size(), "the call was handed to the executor");
     }
 
     @Test
+    void aKickIsSentOnBehalfOfTheSenderWhoTypedIt() {
+        this.runner.kickPlayer("owner", KickScope.NETWORK, null, "calm down", SENDER, this.listener);
+
+        drainExecutor();
+
+        assertEquals(SENDER, this.kickSource, "the kick names the staff member who typed it, as onBehalfOf");
+    }
+
+    @Test
     void theBackendIsCalledOnTheExecutorThread() {
-        this.runner.kickPlayer("owner", KickScope.NETWORK, null, "calm down", this.listener);
+        this.runner.kickPlayer("owner", KickScope.NETWORK, null, "calm down", SENDER, this.listener);
 
         drainExecutor();
 
@@ -114,7 +129,7 @@ class KickCommandAsyncTest {
 
     @Test
     void thePollWaitsForTheDelayAndNeverRunsOnTheCallingThread() {
-        this.runner.kickPlayer("owner", KickScope.NETWORK, null, "calm down", this.listener);
+        this.runner.kickPlayer("owner", KickScope.NETWORK, null, "calm down", SENDER, this.listener);
         drainExecutor();
 
         assertEquals(List.of(EVERY), this.delays, "the first read is scheduled, not made");
@@ -126,7 +141,7 @@ class KickCommandAsyncTest {
     void thePollStopsAsSoonAsTheStatusIsSettled() {
         this.statuses.add(KickStatus.PENDING);
         this.statuses.add(KickStatus.DELIVERED);
-        this.runner.kickPlayer("owner", KickScope.NETWORK, null, "calm down", this.listener);
+        this.runner.kickPlayer("owner", KickScope.NETWORK, null, "calm down", SENDER, this.listener);
         drainExecutor();
 
         fireNextDelay();
@@ -143,7 +158,7 @@ class KickCommandAsyncTest {
         for (KickStatus status : List.of(KickStatus.NOT_ON_TARGET, KickStatus.NOT_ONLINE, KickStatus.NO_PROXY_ANSWER)) {
             this.events.clear();
             this.statuses.add(status);
-            this.runner.kickPlayer("owner", KickScope.NETWORK, null, "calm down", this.listener);
+            this.runner.kickPlayer("owner", KickScope.NETWORK, null, "calm down", SENDER, this.listener);
             drainExecutor();
             fireNextDelay();
 
@@ -153,7 +168,7 @@ class KickCommandAsyncTest {
 
     @Test
     void thePollGivesUpWhenTheLocalDeadlinePassed() {
-        this.runner.kickPlayer("owner", KickScope.NETWORK, null, "calm down", this.listener);
+        this.runner.kickPlayer("owner", KickScope.NETWORK, null, "calm down", SENDER, this.listener);
         drainExecutor();
 
         this.clock.advance(GIVE_UP);
@@ -166,7 +181,7 @@ class KickCommandAsyncTest {
     @Test
     void aRefusedKickIsReportedAndNeverPolled() {
         this.kickFailure = new ApiException(422, "target invalid");
-        this.runner.kickPlayer("owner", KickScope.SERVER, "nowhere", "calm down", this.listener);
+        this.runner.kickPlayer("owner", KickScope.SERVER, "nowhere", "calm down", SENDER, this.listener);
 
         drainExecutor();
 

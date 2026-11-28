@@ -64,6 +64,8 @@ public class KickService {
 
     /** Metadata key of the time a kick stops waiting for the proxies. */
     static final String DEADLINE_KEY = "kickDeadlineAt";
+    /** The answer to an {@code onBehalfOf} from any caller but the proxy. */
+    static final String ON_BEHALF_OF_PROXY_ONLY = "onBehalfOf is only accepted from the proxy";
 
     private final PunishmentRepository punishments;
     private final PunishmentProfileRepository profiles;
@@ -131,7 +133,10 @@ public class KickService {
             return repeat(existing.get(), request.owner(), scope, target);
         }
 
-        Attribution attribution = actor.attribution();
+        Attribution attribution = actor.attribution(request.onBehalfOf()).orElse(null);
+        if (attribution == null) {
+            return new KickDTO.Error(ON_BEHALF_OF_PROXY_ONLY, ErrorKind.VALIDATION);
+        }
         ExemptionGuard.Outcome exempt = this.exemptions.check(request.owner(), scope == KickScope.SECTION ? target : null,
                 attribution, actor, request.exemptionOverride());
         if (exempt instanceof ExemptionGuard.Outcome.Refused refused) {

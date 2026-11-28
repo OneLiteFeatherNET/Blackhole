@@ -13,6 +13,7 @@ import net.onelitefeather.blackhole.backend.response.ErrorKind;
 import net.onelitefeather.blackhole.backend.response.ErrorResponse;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Wire contract of {@code /kick}. The staff member behind a kick is the caller of the verified token;
@@ -30,6 +31,7 @@ public sealed interface KickDTO {
      * @param target the server name or section key for {@code SERVER} and {@code SECTION}, absent for {@code NETWORK}
      * @param reason why, 1 to 200 characters, shown to the player; no UUID, IP address or Ban ID
      * @param exemptionOverride an ADMIN's justification to kick an exempt player; refused with 409 {@code TARGET_EXEMPT} without it
+     * @param onBehalfOf the staff member the Discord bot or the proxy acts for; only the proxy may send it
      */
     @Schema(name = "KickCreateRequest")
     @Serdeable
@@ -39,12 +41,18 @@ public sealed interface KickDTO {
             @Nullable KickScope scope,
             @Nullable String target,
             @NonNull String reason,
-            @Nullable ExemptionDTO.Override exemptionOverride
+            @Nullable ExemptionDTO.Override exemptionOverride,
+            @Nullable UUID onBehalfOf
     ) implements KickDTO {
 
-        /** A kick request without an exemption override. */
+        /** A kick request without an exemption override or delegation. */
         public CreateRequest(String owner, KickScope scope, String target, String reason) {
-            this(owner, scope, target, reason, null);
+            this(owner, scope, target, reason, null, null);
+        }
+
+        /** A kick request without a delegation. */
+        public CreateRequest(String owner, KickScope scope, String target, String reason, ExemptionDTO.Override exemptionOverride) {
+            this(owner, scope, target, reason, exemptionOverride, null);
         }
     }
 

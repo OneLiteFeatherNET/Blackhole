@@ -11,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.function.Supplier;
 
@@ -76,11 +77,12 @@ public final class KickRunner {
      *
      * @param target the server name or section key, null for {@code NETWORK}
      */
-    public void kickPlayer(@NotNull String owner, @NotNull KickScope scope, @Nullable String target, @NotNull String reason, @NotNull Listener listener) {
+    public void kickPlayer(@NotNull String owner, @NotNull KickScope scope, @Nullable String target, @NotNull String reason,
+                           @NotNull UUID source, @NotNull Listener listener) {
         String key = this.keys.get();
         this.async.execute(() -> {
             try {
-                follow(this.backend.kick(key, owner, scope, target, reason), listener);
+                follow(this.backend.kick(key, owner, scope, target, reason, source), listener);
             } catch (ApiException e) {
                 listener.failed(e);
             } catch (RuntimeException e) {

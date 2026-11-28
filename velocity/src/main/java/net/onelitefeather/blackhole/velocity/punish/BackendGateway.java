@@ -169,8 +169,9 @@ public interface BackendGateway {
      *
      * @param idempotencyKey makes a repeat answer the same kick
      * @param target         the server name or section key, null for {@code NETWORK}
+     * @param source         the staff member who typed the kick, sent as onBehalfOf
      */
-    KickAccepted kick(String idempotencyKey, String owner, KickScope scope, @Nullable String target, String reason) throws ApiException;
+    KickAccepted kick(String idempotencyKey, String owner, KickScope scope, @Nullable String target, String reason, UUID source) throws ApiException;
 
     /**
      * Kicks everybody from a server or section, as one audited action.
