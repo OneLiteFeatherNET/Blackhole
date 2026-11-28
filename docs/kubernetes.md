@@ -5,7 +5,7 @@ where, which Secrets and settings it needs, and how to do the recurring jobs. Th
 [`deploy/charts/blackhole`](../deploy/charts/blackhole/README.md) (values and tests are documented there); the
 cluster side (namespaces, `HelmRelease`, SOPS Secrets, database, bucket, NATS account) lives in the
 Kubernetes-FLUX repository. The decisions behind both are in
-[`openspec/changes/deploy-to-kubernetes`](../openspec/changes/deploy-to-kubernetes/design.md).
+[`openspec/changes/archive/2026-11-28-deploy-to-kubernetes`](../openspec/changes/archive/2026-11-28-deploy-to-kubernetes/design.md).
 
 The page has four parts: [Reference](#reference), [How to](#how-to), [Operator tasks outside any
 repository](#operator-tasks-outside-any-repository) and [Explanation](#explanation). A list of

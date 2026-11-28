@@ -20,15 +20,15 @@ The system SHALL accept login sightings via `POST /evasion/record` with an `owne
 - **THEN** the request is rejected with a validation error
 
 ### Requirement: Keyed, non-reversible IP storage
-The system MUST store only an HMAC-SHA512 of the IP keyed with `blackhole.evasion.ip-salt`, and MUST NOT persist the raw IP address in any form.
+The system MUST store only an HMAC-SHA512 of the IP keyed with `blackhole.evasion.ip-salt` for every sighting recorded through `POST /evasion/record`, and MUST NOT persist the raw IP address in any form on that path. Sessions recorded through `player-intelligence` store the clear IP as stated there and also store the same keyed token, so that correlation reads one token for both sources.
 
 #### Scenario: Stored token is not the IP
-- **WHEN** a sighting is recorded for an IP
+- **WHEN** a sighting is recorded for an IP through `POST /evasion/record` or through a session report
 - **THEN** the persisted record contains a 128-character hex token derived from the IP and salt
-- **AND** the raw IP does not appear in storage
+- **AND** a sighting recorded through `POST /evasion/record` does not persist the raw IP
 
 #### Scenario: Same IP yields the same token
-- **WHEN** two sightings for the same IP are recorded under the same salt
+- **WHEN** two sightings for the same IP are recorded under the same salt, one through each path
 - **THEN** both are stored under the same token so they can be correlated
 
 ### Requirement: Detection disabled without a salt
@@ -47,11 +47,15 @@ For an owner and IP token pair that was already recorded, the system SHALL updat
 - **THEN** a single sighting exists for that pair with an occurrence count of 2 and a refreshed last-seen time
 
 ### Requirement: Evasion signal on shared IP
-After each recorded sighting, the system SHALL check whether more than one distinct owner has a sighting on the same IP token with a last-seen time within `blackhole.evasion.detection-window-days` (default 7), and if so MUST publish an `evasion.detected` event containing the token and the list of distinct owner hashes.
+After each recorded sighting or session, the system SHALL check whether more than one distinct owner has a sighting on the same IP token with a last-seen time within `blackhole.evasion.detection-window-days` (default 7), reading both the legacy sightings and the session records, and if so MUST publish an `evasion.detected` event containing the token and the list of distinct owner hashes.
 
 #### Scenario: Two accounts share an IP within the window
 - **WHEN** owner B logs in from an IP that owner A used 2 days earlier
 - **THEN** an `evasion.detected` event is published listing both owner hashes and the token
+
+#### Scenario: One account on a legacy row and one on a session
+- **WHEN** owner A has a legacy sighting for an IP and owner B reports a session from the same IP within the window
+- **THEN** an `evasion.detected` event is published listing both owner hashes
 
 ### Requirement: No signal for a single account
 The system MUST NOT raise an evasion signal when only one distinct owner has used the IP token within the detection window, including when other owners used it only before the window started.
@@ -65,15 +69,19 @@ The system MUST NOT raise an evasion signal when only one distinct owner has use
 - **THEN** no `evasion.detected` event is published
 
 ### Requirement: Retention sweep
-The system SHALL periodically, on the `blackhole.evasion.retention-sweep-cron` schedule (default 03:30 daily), permanently delete every sighting whose last-seen time is older than `blackhole.evasion.retention-days` (default 90).
+The system SHALL periodically, on the `blackhole.evasion.retention-sweep-cron` schedule (default 03:30 daily), permanently delete every legacy sighting whose last-seen time is older than `blackhole.evasion.retention-days` (default 90). Session records are deleted by the session retention in `player-intelligence`, not by this sweep.
 
 #### Scenario: Stale sighting is purged
-- **WHEN** the retention sweep runs and a sighting was last seen 100 days ago
+- **WHEN** the retention sweep runs and a legacy sighting was last seen 100 days ago
 - **THEN** that sighting is deleted
 
 #### Scenario: Recent sighting is kept
-- **WHEN** the retention sweep runs and a sighting was last seen 10 days ago
+- **WHEN** the retention sweep runs and a legacy sighting was last seen 10 days ago
 - **THEN** that sighting is retained
+
+#### Scenario: Session records are not touched by the evasion sweep
+- **WHEN** the evasion retention sweep runs and a session record is 30 days old
+- **THEN** the session record is retained
 
 ### Requirement: Configurable windows
 The detection window, retention period and retention sweep schedule SHALL each be configurable through `blackhole.evasion.detection-window-days`, `blackhole.evasion.retention-days` and `blackhole.evasion.retention-sweep-cron` (environment-variable overridable), independently of one another.
@@ -106,3 +114,43 @@ When `blackhole.evasion.ip-salt` is unset the sightings response SHALL be 200 wi
 #### Scenario: Detection is off
 - **WHEN** a viewer requests sightings while no salt is configured
 - **THEN** the response is 200 with `detectionEnabled` false and no owners
+
+### Requirement: Client fingerprint signal
+The system SHALL link two distinct owners that share a stored client fingerprint inside the fingerprint window (default 14 days) and SHALL report each link with its origin: `IP`, `CLIENT` or `BOTH`. A fingerprint shared by more than the configured maximum of owners (default 5) inside the window MUST link nobody. A `CLIENT`-only link SHALL be presented as a weak hint.
+
+#### Scenario: Same fingerprint, different accounts
+- **WHEN** two owners submit the same rare fingerprint within the window
+- **THEN** each is linked to the other with origin `CLIENT`
+
+#### Scenario: Same fingerprint and same IP
+- **WHEN** the owners also share an IP token inside the IP window
+- **THEN** the link has origin `BOTH`
+
+#### Scenario: Common fingerprint
+- **WHEN** six owners share one fingerprint inside the window
+- **THEN** none of them is linked by it
+
+#### Scenario: Outside the window
+- **WHEN** the other owner was last seen with the fingerprint before the window
+- **THEN** no link is reported
+
+### Requirement: Client signal events
+For links with origin `CLIENT` or `BOTH` the system SHALL publish an `evasion.client_match` event with the hashed owners and the origin and MUST NOT include the fingerprint, any trait or any IP. The existing `evasion.detected` event SHALL keep being published for the IP signal only.
+
+#### Scenario: Event content
+- **WHEN** a client match is found
+- **THEN** the event holds owner hashes and the origin and no fingerprint value
+
+### Requirement: Sightings response carries the origin
+`GET /evasion/{owner}/sightings` SHALL add the origin to each linked owner and MUST still contain neither an address nor a fingerprint. With fingerprinting disabled only the IP origin is reported.
+
+#### Scenario: Response content
+- **WHEN** staff read the sightings of an owner linked by fingerprint
+- **THEN** the linked owner appears with origin `CLIENT` and no fingerprint or address is returned
+
+### Requirement: Fingerprint submission route
+`POST /evasion/fingerprint` SHALL accept the owner hash, the brand, channels and mods from the `PROXY` role only, SHALL answer 200 once stored, 503 when fingerprinting is off and a validation error for a malformed owner hash or oversized trait lists (at most 64 characters brand, 256 channels, 256 mods, 128 characters each).
+
+#### Scenario: Oversized list
+- **WHEN** more than 256 channels are submitted
+- **THEN** the request is rejected with a validation error and nothing is stored

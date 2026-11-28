@@ -16,6 +16,10 @@ When a track score crosses below `blackhole.elo.soft-threshold` (default 700) bu
 - **WHEN** an exempt player's score crosses the soft threshold
 - **THEN** no punishment is applied, the score change is kept, and one open review item exists for an admin
 
+#### Scenario: Section without soft threshold
+- **WHEN** a section has no soft threshold and a score decreases
+- **THEN** no soft automatic punishment is applied
+
 ### Requirement: Perma-ban threshold triggers permanent ban
 When a track score crosses below `blackhole.elo.perma-ban-threshold` (default 300), the system SHALL apply the operator-configured perma-ban template for that track (`perma-ban-template.chat-id` / `perma-ban-template.gameplay-id`), attributed to the ELO system source. If no template is configured or the configured template no longer exists, the system MUST skip the ban, log a warning and never invent a template. When the crossed player is exempt under `punishment-exemption`, the system MUST NOT apply the ban and MUST create an open review item instead.
 

@@ -141,11 +141,18 @@ When a reviewer submits `DENIED`, the system SHALL mark the appeal `DENIED` with
 - **THEN** the appeal status becomes `DENIED` and the punishment is unaffected
 
 ### Requirement: Inactive punishment conflict
-The system MUST reject a full lift or duration reduction with HTTP 409 when the appealed punishment is no longer the player's active ban or chat ban, leaving the appeal undecided.
+
+The system MUST reject a full lift or duration reduction with HTTP 409 when the appealed punishment is no longer the player's active ban or chat ban, leaving the appeal undecided. A warning has no slot and is not subject to this rule; its full lift follows the warning appeal requirement.
 
 #### Scenario: Punishment expired before review
+
 - **WHEN** a reviewer grants a full lift after the punishment has already expired
 - **THEN** the response is HTTP 409 and the appeal stays awaiting review
+
+#### Scenario: Warning full lift is not a conflict
+
+- **WHEN** a reviewer grants a full lift on a warning that is still pending in the case
+- **THEN** the lift is applied and the response is not 409
 
 ### Requirement: Appeal domain events
 The system SHALL publish `appeal.submitted` (appeal id, owner, punishment id, eligible flag) on every recorded submission and `appeal.resolved` (appeal id, owner, punishment id, decision, punishment type) on every successful decision. A `GRANTED_FULL_LIFT` resolution MUST clear the punishment from the proxy-facing active-punishment state.
@@ -179,3 +186,68 @@ Evidence of a punishment with an undecided appeal MUST remain available to the r
 #### Scenario: Reviewer sees evidence
 - **WHEN** an appeal awaits review
 - **THEN** the valid evidence of the appealed punishment can be listed
+
+### Requirement: Warning appeal
+
+A warning SHALL be appealable like any manual punishment. A full lift of a warning SHALL set it lifted without any slot change, record the lift on the case, mark its evidence `LIFTED`, and refund its recorded ELO cost once through `APPEAL_REFUND`. A denial SHALL change nothing.
+
+#### Scenario: Full lift of a warning
+
+- **WHEN** a reviewer grants a full lift on a warning whose cost was 5
+- **THEN** the warning is lifted, is no longer counted for escalation, the score rises by 5 once, and the appeal is `GRANTED_FULL_LIFT`
+
+#### Scenario: Denial of a warning
+
+- **WHEN** a reviewer denies an appeal against a warning
+- **THEN** the warning and the score are unchanged
+
+### Requirement: One open appeal per punishment
+The system SHALL keep at most one appeal in an open status (`ELIGIBLE_PENDING_REVIEW`, `IN_REVIEW`) per punishment, enforced by a unique partial index, and a second filing while one is open MUST be refused with HTTP 409.
+
+#### Scenario: Concurrent filing
+- **WHEN** two filings for the same punishment arrive at once
+- **THEN** exactly one appeal is created and the other is refused with HTTP 409
+
+### Requirement: Portal filing records only eligible appeals
+Filing from the player portal SHALL evaluate the eligibility checklist without recording and MUST record an appeal only when it is eligible; an ineligible attempt is answered with the reason and the date it becomes possible. `POST /appeal` for staff and tools MUST keep recording `INELIGIBLE` appeals as before.
+
+#### Scenario: Portal attempt in the cooldown
+- **WHEN** a player files within the repeat-appeal cooldown
+- **THEN** nothing is recorded and the response carries `availableFrom`
+
+#### Scenario: Staff route unchanged
+- **WHEN** staff file an ineligible appeal through `POST /appeal`
+- **THEN** it is recorded as `INELIGIBLE`
+
+### Requirement: Player message with the decision
+The review request SHALL accept an optional `playerMessage` of 1 to 2000 characters that passes the PII guard and is recorded as a `PLAYER`-visible staff message on the case after the decision; the internal `decisionNote` MUST stay staff-only.
+
+#### Scenario: Decision with a message
+- **WHEN** a moderator denies an appeal with a `playerMessage`
+- **THEN** the case has `appeal.decided` and a `PLAYER`-visible message from that moderator
+
+#### Scenario: Message with an IP
+- **WHEN** the `playerMessage` contains an IP address
+- **THEN** the review is rejected with HTTP 422 and the appeal stays undecided
+
+### Requirement: Granted appeals restore ELO
+When an appeal is granted, the system SHALL adjust the appellant's score in the punishment's section: a full lift or reduction of a permanent punishment MUST set the score to the section's pardon score (reason PARDON_RESET); a full lift of a temporary punishment MUST add back the ELO cost recorded on that punishment (reason APPEAL_REFUND). A staff revoke (not an appeal) does not refund the cost. Denials MUST NOT change scores.
+
+#### Scenario: Permanent ban lifted on appeal
+- **WHEN** an appeal against a permanent `network` ban is granted as full lift and the pardon score is 700
+- **THEN** the ban is lifted and the appellant's `network` score is set to 700
+
+#### Scenario: Staff temp ban lifted on appeal
+- **WHEN** an appeal against a temporary `chat` mute that cost 80 ELO is granted as full lift
+- **THEN** the mute is lifted and 80 is added back to the appellant's `chat` score
+
+#### Scenario: Appeal denied
+- **WHEN** an appeal is denied
+- **THEN** the appellant's scores are unchanged
+
+### Requirement: Duration reductions must shorten the punishment
+A granted duration reduction MUST be rejected with 400 and a typed error unless its new expiry is in the future and strictly before the punishment's current expiry.
+
+#### Scenario: Reduction that does not shorten the punishment
+- **WHEN** a duration reduction names an expiry equal to or later than the punishment's current expiry
+- **THEN** the review is rejected with 400 and nothing changes

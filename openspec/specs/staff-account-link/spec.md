@@ -165,3 +165,28 @@ The admin UI SHALL offer a "Minecraft-Konto verknüpfen" dialog that issues a co
 #### Scenario: Non-admin sees no list
 - **WHEN** a moderator opens the account dialog
 - **THEN** no list of other people's links is shown
+
+### Requirement: Link removal by a rollback
+
+A link removed by a staff rollback with link suspension SHALL be removed with the reason `ROLLBACK`, publish `staff-link.removed` with that reason, and leave every stored `actor_oid` unchanged. The removal MUST NOT disable the staff member's identity account, and the person MUST be able to link again with a new code.
+
+#### Scenario: Rollback removes the link
+
+- **WHEN** a rollback with link suspension removes the link of a staff member
+- **THEN** `GET /staff-link/me` for that person reports not linked, `staff-link.removed` carries reason `ROLLBACK`, and earlier punishments keep their `actor_oid`
+
+#### Scenario: Relink after a rollback
+
+- **WHEN** the person confirms a new code after the rollback
+- **THEN** a new link is created and earlier records are not rewritten
+
+### Requirement: The link is what grants channel access
+A live Discord staff link SHALL be required, together with the staff role, for a member to be added to ticket channels, and `GET /discord/staff-links` SHALL return the linked Discord user ids to the bot only (role `DISCORD`). Removing a link by `/unlink`, replacement or staff anonymisation MUST end the member's channel access at the next reconcile, and the id list MUST NOT appear in events, logs or the panel.
+
+#### Scenario: Bot reads the links
+- **WHEN** the bot calls `GET /discord/staff-links`
+- **THEN** it receives the linked Discord user ids and a staff token calling it gets HTTP 403
+
+#### Scenario: Anonymised staff
+- **WHEN** an admin anonymises a staff actor with a Discord link
+- **THEN** the link is removed and the member loses channel access at the next reconcile

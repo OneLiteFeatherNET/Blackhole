@@ -30,6 +30,10 @@ The player copy SHALL use the same visibility filter and type allow-list as the 
 - **WHEN** a staff message was written before names were recorded
 - **THEN** the player copy labels it "Staff"
 
+#### Scenario: No staff names
+- **WHEN** a verified staff member replied
+- **THEN** the player copy shows "Moderation team" and no name
+
 ## ADDED Requirements
 
 ### Requirement: Guided appeal flow

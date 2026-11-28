@@ -18,3 +18,11 @@ The route prefix `/public/**` SHALL be reserved for the later player portal. The
 
 - **WHEN** a configured ban-list client sends a Basic credential to any route outside the ban-list routes
 - **THEN** the credential is not accepted and the Entra chain answers as before
+
+#### Scenario: Player session on a staff route
+- **WHEN** a request with a player session token calls a route outside `/public/**`
+- **THEN** it is rejected
+
+#### Scenario: Staff token on a session route
+- **WHEN** a request with a valid staff token and no player session calls `GET /public/conversation`
+- **THEN** the response is HTTP 401

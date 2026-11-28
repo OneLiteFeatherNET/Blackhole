@@ -74,7 +74,7 @@ On delegated tokens (those carrying `scp`) the backend SHALL read the claim name
 - **THEN** the caller has `METRICS` and can call `GET /prometheus`
 
 ### Requirement: Permission matrix
-The backend SHALL enforce a minimum role per endpoint group: read-only routes need `VIEWER`; moderation routes (apply, preview and revoke punishments, resolve reports, review appeals, adjust ELO, add evidence, profile create and update) and intake routes need `MODERATOR`; section, template and vanilla-import writes, evidence deletion, profile deletion and staff-actor anonymization need `ADMIN`; `GET /prometheus` needs `METRICS`. A route with no explicit rule MUST be rejected.
+The backend SHALL enforce a minimum role per endpoint group: read-only routes (including `GET /cloudnet/catalogue`) need `VIEWER`; moderation routes (apply, preview and revoke punishments, resolve reports, review appeals, adjust ELO, add evidence, profile create and update) and intake routes need `MODERATOR`; section, template and vanilla-import writes, evidence deletion, profile deletion and staff-actor anonymization need `ADMIN`; `PUT /cloudnet/catalogue` needs the `PROXY` role and no human role; `GET /prometheus` needs `METRICS`. A route with no explicit rule MUST be rejected.
 
 #### Scenario: Viewer attempts a moderation action
 - **WHEN** a `VIEWER` calls `POST /punishment/apply`
@@ -92,8 +92,16 @@ The backend SHALL enforce a minimum role per endpoint group: read-only routes ne
 - **WHEN** the build runs the route-coverage test
 - **THEN** every registered route has a rule and its allowed roles equal the documented matrix
 
+#### Scenario: Admin attempts to write the catalogue
+- **WHEN** an `ADMIN` human token calls `PUT /cloudnet/catalogue`
+- **THEN** the response is HTTP 403 and nothing is stored
+
+#### Scenario: Viewer reads the catalogue
+- **WHEN** a `VIEWER` calls `GET /cloudnet/catalogue`
+- **THEN** the request is authorized
+
 ### Requirement: Proxy role is least-privilege
-The `PROXY` role SHALL be allowed exactly its routes: punishment and profile reads, section and template reads, player lookup, evidence list, punishment apply and revoke, evidence upload, and the intake routes. It MUST NOT be allowed any admin, erasure or review route.
+The `PROXY` role SHALL be allowed exactly its routes: punishment and profile reads, section and template reads, player lookup, evidence list, punishment apply and revoke, evidence upload, the intake routes, and `PUT /cloudnet/catalogue`. It MUST NOT be allowed any admin, erasure or review route, nor `GET /cloudnet/catalogue`.
 
 #### Scenario: Proxy applies a punishment
 - **WHEN** a `PROXY` caller calls `POST /punishment/apply`
@@ -101,6 +109,14 @@ The `PROXY` role SHALL be allowed exactly its routes: punishment and profile rea
 
 #### Scenario: Proxy resolves a report
 - **WHEN** a `PROXY` caller calls `POST /report/{id}/resolve`
+- **THEN** the response is HTTP 403
+
+#### Scenario: Proxy reports the catalogue
+- **WHEN** a `PROXY` caller calls `PUT /cloudnet/catalogue`
+- **THEN** the request is authorized
+
+#### Scenario: Proxy reads the catalogue
+- **WHEN** a `PROXY` caller calls `GET /cloudnet/catalogue`
 - **THEN** the response is HTTP 403
 
 ### Requirement: Public and operational routes
@@ -119,11 +135,19 @@ The `PROXY` role SHALL be allowed exactly its routes: punishment and profile rea
 - **THEN** the response is not a documentation page
 
 ### Requirement: Reserved prefix for the player portal
-The route prefix `/public/**` SHALL be reserved for the later player portal. No route SHALL be registered under it by this change, and any route later added there MUST declare its own explicit security rule and MUST NOT use the staff roles.
+The route prefix `/public/**` SHALL be used only by the player portal. Every route under it MUST declare an explicit rule that is not a staff role: `POST /public/session` is anonymous and every other route requires a valid player session. No route outside `/public/**` MAY accept a player session, and no staff role MAY authorize a route that needs one.
 
 #### Scenario: No route under the prefix
-- **WHEN** the route-coverage test lists all routes
-- **THEN** none starts with `/public`
+- **WHEN** the route-coverage test lists all routes under `/public`
+- **THEN** each has the anonymous or player-session rule, none uses a staff role, and a route without a rule fails the build
+
+#### Scenario: Player session on a staff route
+- **WHEN** a request with a player session token calls a route outside `/public/**`
+- **THEN** it is rejected
+
+#### Scenario: Staff token on a session route
+- **WHEN** a request with a valid staff token and no player session calls `GET /public/conversation`
+- **THEN** the response is HTTP 401
 
 ### Requirement: Caller identity endpoint
 The backend SHALL provide `GET /auth/me` for any caller with a valid token, including one that has no role, returning the caller's `oid`, display name (if any) and internal roles (an empty list when none is mapped).
@@ -157,3 +181,132 @@ The system SHALL run and be testable without Microsoft Entra: the local compose 
 #### Scenario: Proxy reads one report
 - **WHEN** a `PROXY` caller calls `GET /report/{identifier}`
 - **THEN** the response is HTTP 403
+
+### Requirement: Permission rows for the conversation
+The permission matrix SHALL contain: `GET /punishment/{ref}/ban-id` for `MODERATOR` and `PROXY`; case messages `POST` and ban-id leak for `MODERATOR`; message redact, player-side erase, Ban ID reissue and transcript export for `ADMIN`; reading the conversation for `VIEWER`. `PROXY` MUST have no case rule.
+
+#### Scenario: Proxy and case
+- **WHEN** a `PROXY` caller posts a case message
+- **THEN** the response is HTTP 403
+
+#### Scenario: Matrix test
+- **WHEN** the permission-matrix test runs
+- **THEN** every new route's allowed roles equal the documented rows
+
+### Requirement: Client rule team routes
+Rule reads (`GET /client-rule`, `GET /client-rule/{key}`) SHALL need `VIEWER` or higher, or `PROXY`; rule writes (`POST /client-rule`, `PUT /client-rule/{key}`, `DELETE /client-rule/{key}`) SHALL need `ADMIN`. Hit and catalogue reads (`GET /client-rule/{key}/hits`, `GET /client-rule/hits`, `GET /client-rule/catalogue`) SHALL need `VIEWER` or higher and deny `PROXY`.
+
+#### Scenario: Admin writes
+- **WHEN** an `ADMIN` creates a rule
+- **THEN** the response is 201
+
+#### Scenario: Proxy cannot edit
+- **WHEN** the `PROXY` role creates or deletes a rule
+- **THEN** the response is 403
+
+#### Scenario: Proxy cannot read hits
+- **WHEN** the `PROXY` role reads hits or the catalogue
+- **THEN** the response is 403
+
+### Requirement: Client rule proxy routes
+`PUT /client-rule/catalogue`, `POST /client-rule/hit` and `POST /evasion/fingerprint` SHALL be `PROXY` only. `METRICS` and `DISCORD` SHALL be denied on every client rule route, and the permission matrix and route coverage tests SHALL assert each row with every role.
+
+#### Scenario: Staff cannot report
+- **WHEN** an `ADMIN` posts a hit or submits a fingerprint
+- **THEN** the response is 403
+
+#### Scenario: Discord role
+- **WHEN** the `DISCORD` role calls any client rule route
+- **THEN** the response is 403
+
+### Requirement: Discord role is least-privilege
+The `DISCORD` role SHALL be granted by the app role `Blackhole.Discord` in app-only tokens and SHALL imply no other role. It MUST NOT be allowed any `/case`, `/punishment`, `/appeal`, admin or erasure route, and the staff roles and `PROXY` MUST NOT be allowed `/discord/**`.
+
+#### Scenario: Matrix test
+- **WHEN** the permission-matrix test runs
+- **THEN** every `/discord/**` route allows only `DISCORD` and `DISCORD` is allowed nowhere else
+
+#### Scenario: Human token on the facade
+- **WHEN** an admin token calls `GET /discord/tickets`
+- **THEN** the response is HTTP 403
+
+#### Scenario: Delegated token with the role name
+- **WHEN** a delegated (user) token is used on a `/discord/**` route
+- **THEN** the response is HTTP 403, because the role is read only from app-only tokens
+
+### Requirement: Discord routes
+The `DISCORD` role MUST be allowed exactly the `/discord/**` routes: link confirm, whoami and unlink (phase 0), and later open and list tickets, update a ticket, read the outbox, ingest messages, record relay links, close a ticket (which stores its protocol), ensure its protocol, list staff links, leak check and the notification reads.
+
+#### Scenario: Bot token on a case route
+- **WHEN** a token with `Blackhole.Discord` calls `GET /case`
+- **THEN** the response is HTTP 403
+
+#### Scenario: Bot token on the facade
+- **WHEN** a token with `Blackhole.Discord` calls `POST /discord/tickets/{id}/protocol/ensure`
+- **THEN** the call is allowed
+
+### Requirement: Pinned signature algorithm
+The backend MUST accept only the RSA signature algorithm `RS256` for bearer tokens. A token signed with any other `alg`, including `none` and HMAC algorithms, MUST be answered with HTTP 401, even when its signature would verify with a key the backend holds.
+
+#### Scenario: HMAC token signed with the public key
+- **WHEN** a token is signed with `HS256` using the bytes of the issuer's public key as the secret
+- **THEN** the response is HTTP 401 and no controller is reached
+
+#### Scenario: RS256 token from the issuer
+- **WHEN** a correctly signed `RS256` token with the configured issuer and audience is presented
+- **THEN** the request is authenticated
+
+### Requirement: Audience and tenant are mandatory outside development
+When the active environment is neither `dev` nor `test`, the backend MUST refuse to start unless `blackhole.security` has a non-empty audience that is the API application's client id (a GUID) and a non-empty tenant id. The audience MUST equal the `aud` claim of a v2 access token issued for the API. No default audience MAY be used outside development.
+
+#### Scenario: Production start without an audience
+- **WHEN** the backend starts in a non-dev environment with no audience configured
+- **THEN** startup fails with a message naming the audience setting
+
+#### Scenario: Production start with a non-GUID audience
+- **WHEN** the audience is `blackhole-api` or `api://<guid>` in a non-dev environment
+- **THEN** startup fails with a message naming the audience setting
+
+#### Scenario: Token for another tenant
+- **WHEN** a valid token's `tid` differs from the configured tenant id
+- **THEN** the response is HTTP 401
+
+### Requirement: Token version
+The backend SHALL accept only v2 access tokens, meaning tokens whose `ver` claim is `2.0`. A token with any other `ver`, or with no `ver`, MUST be answered with HTTP 401.
+
+#### Scenario: v1 token
+- **WHEN** a token carries `ver` `1.0`
+- **THEN** the response is HTTP 401
+
+### Requirement: Clock skew bound
+The backend MUST allow at most 60 seconds of clock skew when checking `exp` and `nbf`, and the bound MUST be configurable only downwards.
+
+#### Scenario: Token not yet valid by more than the bound
+- **WHEN** a token's `nbf` is 2 minutes in the future
+- **THEN** the response is HTTP 401
+
+#### Scenario: Token expired less than the bound ago
+- **WHEN** a token's `exp` passed 30 seconds ago
+- **THEN** the request is authenticated
+
+### Requirement: App-only tokens are bound to an allowed client
+For an app-only token, a machine role (`PROXY`, `METRICS` or `DISCORD`) MUST be granted only when the token's `azp` claim is in the configured allow-list for that role. A token with the role value and an `azp` not on the list MUST grant no role. The `appid` claim MUST NOT be used for this check.
+
+#### Scenario: Listed client with the proxy role
+- **WHEN** an app-only token carries `Blackhole.Proxy` in `roles` and its `azp` is on the proxy allow-list
+- **THEN** the caller has `PROXY`
+
+#### Scenario: Unlisted client with the proxy role
+- **WHEN** an app-only token carries `Blackhole.Proxy` in `roles` and its `azp` is not on the proxy allow-list
+- **THEN** the caller has no role and a `PROXY` route answers HTTP 403
+
+### Requirement: Machine clients send secrets only over https
+A machine client (the Velocity plugin and the Discord bot) MUST refuse a token endpoint whose scheme is not `https` unless the environment is `dev` or `test`. The client MUST NOT send its client secret to a non-`https` endpoint in any other environment.
+
+#### Scenario: Plain http token endpoint in production
+- **WHEN** a machine client is configured with an `http` token endpoint outside dev and test
+- **THEN** the client refuses to start and no request carries the secret
+
+#### Scenario: Https token endpoint
+- **WHEN** a machine client is configured with an `https` token endpoint
+- **THEN** the client requests a token
