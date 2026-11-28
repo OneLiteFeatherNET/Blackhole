@@ -24,5 +24,5 @@
 ## 5. Wrap-up
 
 - [ ] 5.1 Follow-up (separate change): when the Discord bot shows the conditions, require `conditionsVersion` on `POST /discord/tickets`
-- [ ] 5.2 Archive with `docs(openspec): archive add-appeal-conditions` after the PRs merge
-- [ ] 5.3 Open the pull requests as small stacked PRs (squash-merged, the title is the Conventional Commit): `docs(openspec): propose appeal conditions`, `feat(appeal): add versioned appeal conditions`, `feat(web): edit appeal conditions in the admin area`, `feat(portal): show and confirm appeal conditions`
+- [x] 5.2 Archive with `docs(openspec): archive add-appeal-conditions` after the PRs merge
+- [x] 5.3 Open the pull requests as small stacked PRs (squash-merged, the title is the Conventional Commit): `docs(openspec): propose appeal conditions`, `feat(appeal): add versioned appeal conditions`, `feat(web): edit appeal conditions in the admin area`, `feat(portal): show and confirm appeal conditions`

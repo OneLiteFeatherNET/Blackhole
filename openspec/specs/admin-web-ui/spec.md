@@ -576,3 +576,45 @@ When the target kind is CloudNet service the editor SHALL show a warning that a 
 #### Scenario: Warning hidden for tasks
 - **WHEN** a user selects CloudNet task
 - **THEN** the warning is not shown
+
+### Requirement: Lock and unlock on the case page
+
+The case page SHALL offer Lock and Unlock of the appeal ticket's channel to MODERATOR and ADMIN users when the case has a ticket. Unlock SHALL NOT be offered for a freeze made by a leak; the control SHALL say why. A conflict or refusal from the server SHALL be shown with the server's text.
+
+#### Scenario: Moderator locks
+
+- **WHEN** a moderator presses Lock on a case with an open ticket
+- **THEN** the request is sent and the control shows the locked state
+
+#### Scenario: Leak freeze
+
+- **WHEN** the ticket is frozen by a leak
+- **THEN** Unlock is not offered and the control explains that the freeze was made by the leak check
+
+### Requirement: Discord ticket state on the case page
+
+The case page SHALL show the state of the Discord control message next to the ticket status: the staff member who claimed the case, whether the channel is locked and whether the appeal is decided.
+
+#### Scenario: Claimed from Discord
+
+- **WHEN** a staff member claims the case from Discord
+- **THEN** the case page shows that staff member as the assignee without a reload
+
+### Requirement: Appeal conditions page
+The admin UI SHALL have an "Appeal conditions" page in the navigation rail that shows the current version number and text and the list of earlier versions to every team role. Only `ADMIN` MUST see an editor with a character counter (limit 4000) and a "Save as new version" action; saving MUST never overwrite a version. The strings exist in German and English.
+
+#### Scenario: Viewer
+- **WHEN** a viewer opens the page
+- **THEN** the current text and the version list are shown and no editor or save action is rendered
+
+#### Scenario: Admin saves
+- **WHEN** an administrator edits the text and saves
+- **THEN** a new version becomes current and appears at the top of the version list
+
+#### Scenario: Too long
+- **WHEN** the text exceeds 4000 characters
+- **THEN** the save action is disabled and the counter shows the overflow
+
+#### Scenario: Concurrent save
+- **WHEN** the backend answers HTTP 409 on save
+- **THEN** the page reloads the current version and tells the administrator to review and save again
