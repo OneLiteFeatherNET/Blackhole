@@ -119,11 +119,19 @@ The `PROXY` role SHALL be allowed exactly its routes: punishment and profile rea
 - **THEN** the response is not a documentation page
 
 ### Requirement: Reserved prefix for the player portal
-The route prefix `/public/**` SHALL be reserved for the later player portal. No route SHALL be registered under it by this change, and any route later added there MUST declare its own explicit security rule and MUST NOT use the staff roles.
+The route prefix `/public/**` SHALL be used only by the player portal. Every route under it MUST declare an explicit rule that is not a staff role: `POST /public/session` is anonymous and every other route requires a valid player session. No route outside `/public/**` MAY accept a player session, and no staff role MAY authorize a route that needs one.
 
 #### Scenario: No route under the prefix
-- **WHEN** the route-coverage test lists all routes
-- **THEN** none starts with `/public`
+- **WHEN** the route-coverage test lists all routes under `/public`
+- **THEN** each has the anonymous or player-session rule, none uses a staff role, and a route without a rule fails the build
+
+#### Scenario: Player session on a staff route
+- **WHEN** a request with a player session token calls a route outside `/public/**`
+- **THEN** it is rejected
+
+#### Scenario: Staff token on a session route
+- **WHEN** a request with a valid staff token and no player session calls `GET /public/conversation`
+- **THEN** the response is HTTP 401
 
 ### Requirement: Caller identity endpoint
 The backend SHALL provide `GET /auth/me` for any caller with a valid token, including one that has no role, returning the caller's `oid`, display name (if any) and internal roles (an empty list when none is mapped).
@@ -157,3 +165,14 @@ The system SHALL run and be testable without Microsoft Entra: the local compose 
 #### Scenario: Proxy reads one report
 - **WHEN** a `PROXY` caller calls `GET /report/{identifier}`
 - **THEN** the response is HTTP 403
+
+### Requirement: Permission rows for the conversation
+The permission matrix SHALL contain: `GET /punishment/{ref}/ban-id` for `MODERATOR` and `PROXY`; case messages `POST` and ban-id leak for `MODERATOR`; message redact, player-side erase, Ban ID reissue and transcript export for `ADMIN`; reading the conversation for `VIEWER`. `PROXY` MUST have no case rule.
+
+#### Scenario: Proxy and case
+- **WHEN** a `PROXY` caller posts a case message
+- **THEN** the response is HTTP 403
+
+#### Scenario: Matrix test
+- **WHEN** the permission-matrix test runs
+- **THEN** every new route's allowed roles equal the documented rows
