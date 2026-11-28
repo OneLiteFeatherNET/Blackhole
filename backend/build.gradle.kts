@@ -70,7 +70,7 @@ dependencies {
     implementation("org.altcha:altcha:2.1.1")
     implementation("org.json:json:20240303")
     // Argon2id verification of the ban-list client passwords (publicbans/auth). Bouncy Castle 1.84, released well over two weeks ago.
-    implementation("org.bouncycastle:bcprov-jdk18on:1.86")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
     // JSON Schema 2020-12 validation of integration detection payloads (openspec add-integration-evidence, decision 5).
     // Apache-2.0, uploaded to Maven Central on 2026-10-02; Jackson 2 like the rest of the backend.
     implementation("com.networknt:json-schema-validator:2.0.8")
@@ -137,6 +137,7 @@ tasks {
 // the process cannot rewrite its own code. The JVM only needs /tmp to be writable; the chart mounts an
 // emptyDir there because it also runs the container with a read-only root file system.
 tasks.named<io.micronaut.gradle.docker.MicronautDockerfile>("optimizedDockerfile") {
+    getBaseImage().set("eclipse-temurin:25.0.5.1_2-jre")
     instruction("RUN groupadd --system --gid 10001 blackhole && useradd --system --uid 10001 --gid blackhole --no-create-home blackhole")
     instruction("USER 10001:10001")
 }

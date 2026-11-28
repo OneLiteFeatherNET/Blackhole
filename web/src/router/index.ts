@@ -2,6 +2,7 @@ import {
   createRouter,
   createWebHistory,
   type RouteLocationGeneric,
+  type RouteLocationNormalized,
   type RouteLocationRaw,
   type RouteRecordRaw,
   type RouterHistory,
@@ -15,9 +16,6 @@ import CaseStatusDialog from '../components/case/CaseStatusDialog.vue'
 import InboxView from '../views/InboxView.vue'
 import NotFoundView from '../views/NotFoundView.vue'
 import NoAccessView from '../views/NoAccessView.vue'
-import PlayerDetailView from '../views/PlayerDetailView.vue'
-import PlayersView from '../views/PlayersView.vue'
-import PunishedPlayersView from '../views/PunishedPlayersView.vue'
 import AppealConditionsView from '../views/AppealConditionsView.vue'
 import AppealTermsVersionView from '../views/AppealTermsVersionView.vue'
 import AppealTermsEditRoute from '../components/appealterms/AppealTermsEditRoute.vue'
@@ -38,6 +36,8 @@ import TemplatesView from '../views/TemplatesView.vue'
 import LeaveView from '../views/LeaveView.vue'
 import { exemptionRouteTable } from './exemptionRouteTable'
 import { caseItemRoutes, evidenceItemRoutes } from './caseItemRoutes'
+import { playerRoutes } from './playerRouteTable'
+import { LEGACY_LIST_QUERY, LIST_QUERY, RETIRED_LIST_QUERY, cleanListQuery, renameLegacyQuery, type ListParams } from './listQuery'
 
 /*
  * Two workspaces (`meta.workspace`): Moderation keeps its URLs; Administration lives under /admin (ADMIN only, `meta.admin`).
@@ -53,9 +53,8 @@ export const routes: RouteRecordRaw[] = [
   // The inbox is the front page of the Moderation workspace. `pageShell` means the page renders its own single heading (PageShell).
   { path: '/', name: 'inbox', component: InboxView, meta: { titleKey: 'inbox.title', pageShell: true, workspace: 'moderation' } },
   // `nav` names the navigation destination a page belongs to, so the detail pages keep their group marked.
-  { path: '/punished', name: 'punished', component: PunishedPlayersView, meta: { titleKey: 'nav.activePunishments', pageShell: true, workspace: 'moderation' } },
-  { path: '/players', name: 'players', component: PlayersView, meta: { titleKey: 'nav.playerLookup', pageShell: true, workspace: 'moderation' } },
-  { path: '/players/:owner', name: 'player', component: PlayerDetailView, props: true, meta: { titleKey: 'nav.playerLookup', nav: '/players', pageShell: true, workspace: 'moderation' } },
+  // The player lookup, the player page with its action routes, and the active punishments with their own addresses.
+  ...playerRoutes,
   // The VPN and hosting pages, the IP and area bans, the join guard and their detail pages: `moderationRouteTable.ts`.
   ...moderationRoutes,
   { path: '/reports', name: 'reports', component: ReportsView, meta: { titleKey: 'nav.reports', pageShell: true, workspace: 'moderation' } },
@@ -183,6 +182,11 @@ export const routes: RouteRecordRaw[] = [
   { path: '/sections', redirect: keepQuery('/admin/sections') },
   { path: '/client-rules', redirect: keepQuery('/admin/client-rules') },
   { path: '/appeal-conditions', redirect: keepQuery('/admin/appeal-terms') },
+  // The case timeline is the notes and audit tab of the case; its events are addressed by `#event-<id>`.
+  {
+    path: '/cases/:reference/timeline',
+    redirect: (to) => ({ name: 'case', params: { reference: String(to.params.reference) }, query: { ...to.query, tab: 'notes-audit' }, hash: to.hash }),
+  },
 
   { path: '/no-access', name: 'no-access', component: NoAccessView, meta: { titleKey: 'auth.noAccess.title' } },
   { path: '/auth/callback', name: 'auth-callback', component: AuthCallbackView, meta: { public: true, titleKey: 'auth.signingIn' } },
@@ -193,8 +197,31 @@ export const routes: RouteRecordRaw[] = [
   { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView, meta: { titleKey: 'notFound.heading' } },
 ]
 
+/**
+ * The list state of an address (`listQuery.ts`): an old parameter name moves to its new one, and an unknown value is
+ * removed by a replacement, so the page never shows an error for a link that was edited or came from an older version.
+ * Parameters that are not the list's own are left as they are.
+ */
+export function listQueryRedirect(to: RouteLocationNormalized): RouteLocationRaw | undefined {
+  const name = typeof to.name === 'string' ? to.name : undefined
+  if (!name) return undefined
+  const retired = RETIRED_LIST_QUERY[name] ?? []
+  const dropped = retired.some((key) => to.query[key] !== undefined)
+    ? Object.fromEntries(Object.entries(to.query).filter(([key]) => !retired.includes(key)))
+    : undefined
+  const base = dropped ?? to.query
+  const renamed = renameLegacyQuery(base, LEGACY_LIST_QUERY[name] ?? [])
+  const current = renamed ?? base
+  const params: ListParams | undefined = LIST_QUERY[name]
+  const cleaned = params ? cleanListQuery(current, params) : undefined
+  if (dropped === undefined && renamed === undefined && cleaned === undefined) return undefined
+  return { path: to.path, query: cleaned ?? renamed ?? dropped, hash: to.hash }
+}
+
 export function createAppRouter(history: RouterHistory = createWebHistory()) {
-  return createRouter({ history, routes })
+  const router = createRouter({ history, routes })
+  router.beforeEach((to) => listQueryRedirect(to))
+  return router
 }
 
 export default createAppRouter()
