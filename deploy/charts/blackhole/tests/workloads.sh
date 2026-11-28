@@ -135,7 +135,7 @@ assert_eq "portal image" "harbor.onelitefeather.dev/onelitefeather/blackhole-por
 assert_eq "discord image" "harbor.onelitefeather.dev/onelitefeather/blackhole-discord:${app_version}" "$(img "${prod}" t-discord)"
 assert_eq "the global tag moves all four Blackhole images (dev backend)" "harbor.onelitefeather.dev/onelitefeather/blackhole:main-1790000000-abcdef1" "$(img "${dev}" t-backend)"
 assert_eq "the global tag moves all four Blackhole images (dev discord)" "harbor.onelitefeather.dev/onelitefeather/blackhole-discord:main-1790000000-abcdef1" "$(img "${dev}" t-discord)"
-assert_eq "ClamAV is pinned and ignores the global tag" "docker.io/clamav/clamav:1.5.4" "$(img "${prod}" t-clamav)"
+assert_eq "ClamAV is pinned and ignores the global tag" "docker.io/clamav/clamav:1.5.5" "$(img "${prod}" t-clamav)"
 pinned="${WORK_DIR}/pinned.yaml"
 render_to prod-values.yaml "${pinned}" --set global.image.tag=2.0.0 --set discord.image.tag=2.0.1
 assert_eq "a component tag wins over the global tag" "harbor.onelitefeather.dev/onelitefeather/blackhole-discord:2.0.1" "$(img "${pinned}" t-discord)"
