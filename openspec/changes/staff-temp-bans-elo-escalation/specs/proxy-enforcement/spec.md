@@ -123,6 +123,10 @@ On every login the proxy SHALL first report an evasion sighting (owner hash and 
 - **WHEN** Redis is unavailable and the backend profile request fails
 - **THEN** the login is allowed
 
+#### Scenario: Backend unreachable during the report
+- **WHEN** the backend does not answer the session report
+- **THEN** the login decision is unchanged and the report is dropped
+
 ### Requirement: Chat enforcement
 On every chat message the proxy SHALL check the player's active punishments in sections with enforcement MUTE from the local mirror, or once per session from the backend profile when unknown (then cached). A muted player's message MUST be denied with `punishment.error.muted`. Other messages MUST be delivered and forwarded with the owner hash for toxicity scoring; scoring failures MUST NOT affect delivery.
 
@@ -141,6 +145,14 @@ On every chat message the proxy SHALL check the player's active punishments in s
 #### Scenario: Backend unreachable for unknown mute state
 - **WHEN** the mute state is unknown and the backend profile request fails
 - **THEN** the message is delivered without being scored
+
+#### Scenario: Muted player with a signed message and no SignedVelocity
+- **WHEN** a muted player on a 1.19.1 or newer client sends a chat message and SignedVelocity is not loaded on the proxy
+- **THEN** the message is not delivered, the player is disconnected with the mute screen as the reason, and the disconnect is logged once per player without the message text
+
+#### Scenario: Muted player with an unsigned message and no SignedVelocity
+- **WHEN** a muted player on a client older than 1.19.1 sends a chat message and SignedVelocity is not loaded on the proxy
+- **THEN** the message is not delivered and the player receives the mute notice, without a disconnect
 
 ### Requirement: Proxy-side sync cache
 The proxy SHALL subscribe to `blackhole.punishment.sync` and keep a per-player local cache of active punishments per section, seeded at login by reading the key of every known section and updated from received messages; entries MUST be removed on disconnect. The proxy MUST reload the section list when sections change. Without Redis at startup it MUST keep working via HTTP checks only.

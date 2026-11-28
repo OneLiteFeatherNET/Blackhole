@@ -15,6 +15,10 @@ Players MUST be shown under their pseudonymous case label (as on the case timeli
 - **WHEN** a version 2 protocol is captured in a test with a known Ban ID, Discord user id, Minecraft UUID and owner hash
 - **THEN** none of them occurs in either rendering
 
+#### Scenario: Author labels
+- **WHEN** a player message and a verified staff message are listed
+- **THEN** the player appears under the case's pseudonymous label and the staff member under their display name
+
 ## ADDED Requirements
 
 ### Requirement: Protocol version 2 carries the staff notice

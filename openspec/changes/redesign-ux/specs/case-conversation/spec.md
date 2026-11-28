@@ -26,9 +26,29 @@ Text redaction SHALL remove the message text, and erasure of a staff member's na
 - **WHEN** a staff member is anonymised
 - **THEN** the `staffDisplayName` of each of that member's events is null and the events keep their order and visibility
 
+#### Scenario: Redact one message with edits
+- **WHEN** an admin redacts a message that was edited twice
+- **THEN** all three versions have no text, the structure remains and `message.redacted` is appended
+
+#### Scenario: Erase the player's side
+- **WHEN** an admin erases the player-authored messages of a case
+- **THEN** staff messages remain and every player message is redacted
+
+#### Scenario: Moderator cannot redact
+- **WHEN** a `MODERATOR` calls a redact route
+- **THEN** the response is HTTP 403
+
+#### Scenario: Stored protocol follows
+- **WHEN** a message that is part of a stored protocol is redacted
+- **THEN** the earlier protocol versions become unreadable and a regenerated version shows a marker (see `appeal-protocol`)
+
 ### Requirement: Events carry no content
 Message events SHALL carry no text and no staff display name in the event published to the bus. Only identifiers, enums and the sequence number SHALL be published.
 
 #### Scenario: Published event
 - **WHEN** a staff message is recorded
 - **THEN** the published `case.message_added` event contains no display name and no text
+
+#### Scenario: Message event
+- **WHEN** a message is added
+- **THEN** the published `case.message_added` contains the message id, author kind, channel and visibility and no text

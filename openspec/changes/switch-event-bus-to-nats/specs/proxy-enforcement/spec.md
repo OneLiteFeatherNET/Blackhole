@@ -44,6 +44,10 @@ On every login the proxy SHALL first report an evasion sighting (owner hash and 
 - **WHEN** the event bus is unavailable and the backend profile request fails
 - **THEN** the login is allowed
 
+#### Scenario: Backend unreachable during the report
+- **WHEN** the backend does not answer the session report
+- **THEN** the login decision is unchanged and the report is dropped
+
 ### Requirement: Proxy-side sync cache
 The proxy SHALL subscribe, with a subscribe-only credential, to the punishment events `punishment.created`, `punishment.updated`, `punishment.expired`, `punishment.revoked` and `appeal.resolved` on `blackhole.events.>` and keep a per-player local cache of ban and mute state, seeded at login from the backend profile over HTTP and invalidated or updated from received events; entries MUST be removed when the player disconnects and MUST NOT be trusted for longer than a configured maximum age (default 60 seconds). If NATS cannot be reached at startup the proxy MUST keep working using HTTP checks only.
 
