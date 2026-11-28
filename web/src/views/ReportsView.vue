@@ -39,10 +39,13 @@ const listShown = computed(() => listIsShown(size.value, props.id !== undefined)
 const detailShown = computed(() => detailIsShown(size.value, props.id !== undefined))
 const detailPane = ref<HTMLElement | null>(null)
 
-// The one filter is open or all, in the address (`status`). Open is the default, so the address normally has no status.
+// The list state is in the address (`listQuery.ts`): `status` is open, resolved or all (open is the default, so it is
+// not written), and `player` is the owner hash of the one player whose reports are shown.
 const LIST = LIST_QUERY.reports!
 const values = useListState(LIST)
-const showAll = computed(() => values.value.status === 'all')
+const status = computed(() => values.value.status)
+const showAll = computed(() => status.value === 'all')
+const player = computed(() => values.value.player)
 
 const filters = computed<FilterDef[]>(() => [
   {
@@ -51,17 +54,26 @@ const filters = computed<FilterDef[]>(() => [
     label: t('reports.filter'),
     options: [
       { value: '', label: t('reports.filterOpen'), testid: 'filter-open' },
+      { value: 'resolved', label: t('reports.filterResolved'), testid: 'filter-resolved' },
       { value: 'all', label: t('reports.filterAll'), testid: 'filter-all' },
     ],
   },
 ])
 
-const reports = useResource(() => api.reports())
+// The player's own reports come from the player's list (`reportsAgainst`); everything else from the full list.
+const reports = useResource(() => (player.value ? api.reportsAgainst(player.value) : api.reports()))
+watch(player, () => void reports.reload())
 const resolving = ref<Report | null>(null)
 const message = ref('')
 
-const visible = computed(() => (reports.data.value ?? []).filter((entry) => showAll.value || OPEN.includes(entry.status ?? 'OPEN')))
 const isOpen = (entry: Report) => OPEN.includes(entry.status ?? 'OPEN')
+const visible = computed(() =>
+  (reports.data.value ?? []).filter((entry) => status.value === 'all' || isOpen(entry) === (status.value !== 'resolved')),
+)
+const emptyTitle = computed(() => {
+  if (showAll.value) return t('reports.noneYet')
+  return status.value === 'resolved' ? t('reports.emptyResolved') : t('reports.empty')
+})
 
 const columns = computed<DataColumn<Report>[]>(() => [
   { key: 'createdAt', label: t('reports.columns.when'), priority: 2 },
@@ -139,6 +151,11 @@ function showEverything(): void {
   values.value = { status: 'all' }
 }
 
+/** Removes the player filter from the address; the list is then loaded again for every player (by the watch on `player`). */
+function clearPlayer(): void {
+  values.value = { player: '' }
+}
+
 async function done(text: string): Promise<void> {
   resolving.value = null
   message.value = text
@@ -158,6 +175,11 @@ async function done(text: string): Promise<void> {
     <template #toolbar>
       <FilterToolbar v-model="values" :filters="filters" />
     </template>
+
+    <p v-if="player" data-testid="player-filter" class="mb-4 flex flex-wrap items-center gap-2 text-body-large">
+      {{ t('reports.playerFilter', { player: shortHash(player) }) }}
+      <MdButton variant="text" data-testid="clear-player" @click="clearPlayer">{{ t('reports.clearPlayer') }}</MdButton>
+    </p>
 
     <DataTable
       v-if="reports.loading.value && reports.data.value === null"
@@ -209,7 +231,7 @@ async function done(text: string): Promise<void> {
           v-else
           data-testid="reports-empty"
           :variant="showAll ? 'no-items' : 'no-matches'"
-          :title="showAll ? t('reports.noneYet') : t('reports.empty')"
+          :title="emptyTitle"
         >
           <MdButton v-if="!showAll" variant="text" data-testid="empty-show-all" @click="showEverything">
             {{ t('reports.showAll') }}
