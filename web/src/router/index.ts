@@ -2,6 +2,7 @@ import {
   createRouter,
   createWebHistory,
   type RouteLocationGeneric,
+  type RouteLocationNormalized,
   type RouteLocationRaw,
   type RouteRecordRaw,
   type RouterHistory,
@@ -29,12 +30,13 @@ import AppealsView from '../views/AppealsView.vue'
 import AppealView from '../views/AppealView.vue'
 import AppealDecideRoute from '../components/appeals/AppealDecideRoute.vue'
 import { moderationRoutes } from './moderationRouteTable'
-import ReportsView from '../views/ReportsView.vue'
+import { reportRoutes } from './reportRouteTable'
 import SectionsView from '../views/SectionsView.vue'
 import TemplatesView from '../views/TemplatesView.vue'
 import LeaveView from '../views/LeaveView.vue'
 import { exemptionRouteTable } from './exemptionRouteTable'
 import { playerRoutes } from './playerRouteTable'
+import { LEGACY_LIST_QUERY, LIST_QUERY, RETIRED_LIST_QUERY, cleanListQuery, renameLegacyQuery, type ListParams } from './listQuery'
 
 /*
  * Two workspaces (`meta.workspace`): Moderation keeps its URLs; Administration lives under /admin (ADMIN only, `meta.admin`).
@@ -54,9 +56,8 @@ export const routes: RouteRecordRaw[] = [
   ...playerRoutes,
   // The VPN and hosting pages, the IP and area bans, the join guard and their detail pages: `moderationRouteTable.ts`.
   ...moderationRoutes,
-  { path: '/reports', name: 'reports', component: ReportsView, meta: { titleKey: 'nav.reports', pageShell: true, workspace: 'moderation' } },
-  // The detail of a list-detail page is the same component as its list (ReportsView): the open report is the id in the path.
-  { path: '/reports/:id', name: 'report', component: ReportsView, props: true, meta: { titleKey: 'reports.detail.title', nav: '/reports', pageShell: true, workspace: 'moderation' } },
+  // The report list, the report and its resolve and dismiss routes: `reportRouteTable.ts`.
+  ...reportRoutes,
   { path: '/appeals', name: 'appeals', component: AppealsView, meta: { titleKey: 'nav.appeals', pageShell: true, workspace: 'moderation' } },
   // The decision is a child route: the page stays rendered behind its dialog, and the address opens nothing by itself.
   {
@@ -175,6 +176,11 @@ export const routes: RouteRecordRaw[] = [
   { path: '/sections', redirect: keepQuery('/admin/sections') },
   { path: '/client-rules', redirect: keepQuery('/admin/client-rules') },
   { path: '/appeal-conditions', redirect: keepQuery('/admin/appeal-terms') },
+  // The case timeline is the notes and audit tab of the case; its events are addressed by `#event-<id>`.
+  {
+    path: '/cases/:reference/timeline',
+    redirect: (to) => ({ name: 'case', params: { reference: String(to.params.reference) }, query: { ...to.query, tab: 'notes-audit' }, hash: to.hash }),
+  },
 
   { path: '/no-access', name: 'no-access', component: NoAccessView, meta: { titleKey: 'auth.noAccess.title' } },
   { path: '/auth/callback', name: 'auth-callback', component: AuthCallbackView, meta: { public: true, titleKey: 'auth.signingIn' } },
@@ -185,8 +191,31 @@ export const routes: RouteRecordRaw[] = [
   { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView, meta: { titleKey: 'notFound.heading' } },
 ]
 
+/**
+ * The list state of an address (`listQuery.ts`): an old parameter name moves to its new one, and an unknown value is
+ * removed by a replacement, so the page never shows an error for a link that was edited or came from an older version.
+ * Parameters that are not the list's own are left as they are.
+ */
+export function listQueryRedirect(to: RouteLocationNormalized): RouteLocationRaw | undefined {
+  const name = typeof to.name === 'string' ? to.name : undefined
+  if (!name) return undefined
+  const retired = RETIRED_LIST_QUERY[name] ?? []
+  const dropped = retired.some((key) => to.query[key] !== undefined)
+    ? Object.fromEntries(Object.entries(to.query).filter(([key]) => !retired.includes(key)))
+    : undefined
+  const base = dropped ?? to.query
+  const renamed = renameLegacyQuery(base, LEGACY_LIST_QUERY[name] ?? [])
+  const current = renamed ?? base
+  const params: ListParams | undefined = LIST_QUERY[name]
+  const cleaned = params ? cleanListQuery(current, params) : undefined
+  if (dropped === undefined && renamed === undefined && cleaned === undefined) return undefined
+  return { path: to.path, query: cleaned ?? renamed ?? dropped, hash: to.hash }
+}
+
 export function createAppRouter(history: RouterHistory = createWebHistory()) {
-  return createRouter({ history, routes })
+  const router = createRouter({ history, routes })
+  router.beforeEach((to) => listQueryRedirect(to))
+  return router
 }
 
 export default createAppRouter()
