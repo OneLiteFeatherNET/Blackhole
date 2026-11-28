@@ -5,6 +5,7 @@ import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.http.MediaType;
+import io.micronaut.http.MutableHttpResponse;
 import io.micronaut.http.context.ServerRequestContext;
 import io.micronaut.web.router.RouteAttributes;
 import io.micronaut.web.router.RouteMatch;
@@ -32,7 +33,7 @@ public final class ProblemMapper {
          * route sends, so the type parameter is the route's and the runtime body is the problem.
          */
         @SuppressWarnings("unchecked")
-        public <T> HttpResponse<T> response() {
+        public <T> MutableHttpResponse<T> response() {
             return HttpResponse.<T>status(this.status)
                     .contentType(MediaType.of(ProblemDetail.CONTENT_TYPE))
                     .body((T) this.body);
