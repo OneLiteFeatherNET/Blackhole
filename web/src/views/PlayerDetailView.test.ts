@@ -252,10 +252,12 @@ describe('PlayerDetailView', () => {
 
   it('keeps no player identifier in browser storage', async () => {
     const session = { sessionId: 's-1', owner: OWNER, playerUuid: '11111111-2222-3333-4444-555555555555', playerName: 'Steve', ip: '203.0.113.7', asOrg: 'Example Transit', outcome: 'ALLOWED', startedAt: 1, endedAt: null }
+    const setItem = vi.spyOn(Storage.prototype, 'setItem')
     const { wrapper } = await open(OWNER, { playerSessions: vi.fn(async () => ok({ sessions: [session], page: 0, size: 50, hasMore: false })) })
     useLookupStore().remember(OWNER, 'Steve')
     await flushPromises()
 
+    expect(setItem, 'the sessions section writes nothing to localStorage or sessionStorage').not.toHaveBeenCalled()
     const stored = JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage })
     expect(stored).not.toContain(OWNER)
     expect(stored).not.toContain('Steve')
@@ -263,6 +265,7 @@ describe('PlayerDetailView', () => {
     expect(stored).not.toContain('Example Transit')
     expect(stored).not.toContain('11111111-2222-3333-4444-555555555555')
 
+    setItem.mockRestore()
     wrapper.unmount()
   })
 })
