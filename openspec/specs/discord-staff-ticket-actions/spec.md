@@ -1,7 +1,7 @@
 # discord-staff-ticket-actions Specification
 
 ## Purpose
-TBD - created by archiving change add-discord-staff-ticket-actions. Update Purpose after archive.
+Lets staff claim, decide, lock and close a player's appeal ticket from its Discord channel, with each action attributed to the linked staff member and mirrored in the web panel, which shows the same state.
 
 ## Requirements
 
