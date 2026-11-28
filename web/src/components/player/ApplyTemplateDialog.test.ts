@@ -28,14 +28,14 @@ function preview(overrides: Partial<ApplyPreview> = {}): ApplyPreview {
   }
 }
 
-function setup(overrides: Record<string, unknown> = {}) {
+function setup(overrides: Record<string, unknown> = {}, extraProps: Record<string, unknown> = {}) {
   const api = {
     templates: vi.fn(async () => ok(templates)),
     previewApply: vi.fn(async () => ok(preview())),
     applyTemplate: vi.fn(async () => ok({ step: 2, stepCount: 3, scoreAfter: 750, section: 'network' } as unknown as ApplyResult)),
     ...overrides,
   }
-  return { api, mount: () => mountWithApp(ApplyTemplateDialog, { api: mockApi(api), props: { open: true, owner: OWNER } }) }
+  return { api, mount: () => mountWithApp(ApplyTemplateDialog, { api: mockApi(api), props: { open: true, owner: OWNER, ...extraProps } }) }
 }
 
 async function choose(wrapper: Awaited<ReturnType<ReturnType<typeof setup>['mount']>>['wrapper'], key: string) {
@@ -112,6 +112,20 @@ describe('ApplyTemplateDialog', () => {
 
     expect(api.applyTemplate).toHaveBeenCalledWith(OWNER, 'hacking', null)
     expect(wrapper.emitted('done')).toEqual([['Applied step 2 of 3; the score is now 750.']])
+
+    wrapper.unmount()
+  })
+
+  it('sends the known player UUID with the apply', async () => {
+    const PLAYER_UUID = '123e4567-e89b-12d3-a456-426614174000'
+    const { api, mount } = setup({}, { playerUuid: PLAYER_UUID })
+    const { wrapper } = await mount()
+    await choose(wrapper, 'hacking')
+
+    await wrapper.get('[data-testid="confirm"]').trigger('click')
+    await flushPromises()
+
+    expect(api.applyTemplate).toHaveBeenCalledWith(OWNER, 'hacking', PLAYER_UUID)
 
     wrapper.unmount()
   })
