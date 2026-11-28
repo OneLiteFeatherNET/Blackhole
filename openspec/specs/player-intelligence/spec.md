@@ -1,7 +1,7 @@
 # player-intelligence Specification
 
 ## Purpose
-TBD - created by archiving change add-player-intelligence. Update Purpose after archive.
+Defines how the backend records each player login and session with the data staff need to read it (clear IP, offline ASN and country, client brand and version), how that history is retained and shown, and how it feeds ban-evasion correlation.
 
 ## Requirements
 

@@ -1,7 +1,7 @@
 # staff-panel-read-api Specification
 
 ## Purpose
-TBD - created by archiving change add-staff-panel-read-endpoints. Update Purpose after archive.
+Defines the read-by-id endpoints the staff panel uses for deep links to a single appeal, exemption review, area ban, allow-list entry, audit entry, staff member or terms version, and the role and identifier rules for them.
 
 ## Requirements
 

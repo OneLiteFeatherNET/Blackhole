@@ -1,7 +1,7 @@
 # join-guard Specification
 
 ## Purpose
-TBD - created by archiving change configure-join-guard-in-panel. Update Purpose after archive.
+Defines the unattended join guard settings that staff can change from the panel (absence threshold, night window, zone and unattended level), stored in the database instead of only in application.yml.
 
 ## Requirements
 

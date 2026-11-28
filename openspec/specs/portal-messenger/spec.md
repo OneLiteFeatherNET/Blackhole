@@ -1,7 +1,7 @@
 # portal-messenger Specification
 
 ## Purpose
-TBD - created by archiving change add-portal-messenger. Update Purpose after archive.
+Defines how the player portal shows an appeal conversation as a messenger: its own scroll area with the composer below it, a compact composer, and file attachments on the appeal form.
 
 ## Requirements
 

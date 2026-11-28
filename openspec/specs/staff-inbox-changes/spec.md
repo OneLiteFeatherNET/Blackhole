@@ -1,7 +1,7 @@
 # staff-inbox-changes Specification
 
 ## Purpose
-TBD - created by archiving change add-staff-panel-read-endpoints. Update Purpose after archive.
+Defines the changed-by-others section of the staff inbox: recent case events made by other staff members, with the actor's name shown when known and a change category per event.
 
 ## Requirements
 

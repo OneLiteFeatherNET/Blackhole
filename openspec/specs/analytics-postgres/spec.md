@@ -1,7 +1,7 @@
 # analytics-postgres Specification
 
 ## Purpose
-TBD - created by archiving change add-postgres-analytics. Update Purpose after archive.
+Defines the read-only analytics layer in PostgreSQL: seven views over punishments, ELO, reports, appeals and staff activity, refreshed on a schedule and readable by a dedicated role for dashboards. The views carry no player or staff identity.
 
 ## Requirements
 

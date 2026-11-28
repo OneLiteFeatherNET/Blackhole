@@ -1,7 +1,7 @@
 # data-protection Specification
 
 ## Purpose
-TBD - created by archiving change amend-data-protection-principle. Update Purpose after archive.
+Records the amended data protection principle that allows clear-text IP addresses and raw UUIDs where a feature needs them, with a stated legal basis, retention limits and access rules in place of blanket hashing.
 
 ## Requirements
 

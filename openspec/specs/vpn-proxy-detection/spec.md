@@ -1,7 +1,7 @@
 # vpn-proxy-detection Specification
 
 ## Purpose
-TBD - created by archiving change add-vpn-proxy-detection. Update Purpose after archive.
+Defines VPN, hosting and proxy detection: login addresses are classified against open blocklists held in memory, each class maps to a policy (allow, flag or deny), and staff can grant time-limited exemptions per player.
 
 ## Requirements
 

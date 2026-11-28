@@ -1,7 +1,7 @@
 # staff-rollback Specification
 
 ## Purpose
-TBD - created by archiving change add-staff-rollback. Update Purpose after archive.
+Defines staff rollback: a previewed, confirmed and recorded action that revokes all punishments issued by one staff account within a window, runs as a resumable job, and marks the cases it cannot revoke.
 
 ## Requirements
 

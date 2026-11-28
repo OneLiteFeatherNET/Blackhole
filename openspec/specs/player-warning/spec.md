@@ -1,7 +1,7 @@
 # player-warning Specification
 
 ## Purpose
-TBD - created by archiving change add-warnings. Update Purpose after archive.
+Defines warnings as a punishment kind: a recorded notice the player must see and acknowledge, which carries no ELO cost and forms the first step of a template escalation ladder.
 
 ## Requirements
 
