@@ -3,6 +3,9 @@
   "extends": [
     "github>OneLiteFeatherNET/renovate:default(OneLiteFeatherNET/blackhole-maintainers)"
   ],
+  "constraints": {
+    "npm": "^11"
+  },
   "packageRules": [
     {
       "description": "Hold TypeScript below 7: vue-tsc and openapi-typescript need the TS 7 JS API (ERR_PACKAGE_PATH_NOT_EXPORTED ./lib/tsc, no ts.factory). Reopen when both support it.",
