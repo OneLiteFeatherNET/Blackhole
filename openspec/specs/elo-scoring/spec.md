@@ -6,12 +6,16 @@ Maintain a dual-ELO behavior standing (chat and gameplay) for every player, fed 
 ## Requirements
 
 ### Requirement: Independent chat and gameplay tracks
-The system SHALL maintain, per player profile keyed by the SHA-512-hashed owner, two independent scores: a CHAT track and a GAMEPLAY track. A delta applied to one track MUST NOT change the score of the other track.
+The system SHALL maintain, per player keyed by the SHA-512-hashed owner, one independent score per punishment section (by default `chat` and `network`). A player without a recorded score in a section MUST be treated as having that section's base score. A delta applied to one section MUST NOT change the score of any other section.
 
 #### Scenario: Chat delta leaves gameplay untouched
-- **WHEN** a negative delta is applied to a player's CHAT track
-- **THEN** the CHAT score changes by that delta
-- **AND** the GAMEPLAY score remains unchanged
+- **WHEN** a negative delta is applied to a player's `chat` score
+- **THEN** the `chat` score changes by that delta
+- **AND** the `network` score remains unchanged
+
+#### Scenario: Unscored section reads as base
+- **WHEN** a player who was never scored in section `network` is read
+- **THEN** their `network` score is reported as the section's base score
 
 ### Requirement: Baseline score for new profiles
 The system SHALL create an ELO profile lazily on the first delta for an owner, initializing both tracks to the configured baseline (`blackhole.elo.baseline`, default 1000) before applying that delta.
@@ -33,36 +37,39 @@ Every change to a track score, including decay recovery, SHALL be recorded as an
 - **THEN** a history event with reason code DECAY_RECOVERY and the number of elapsed intervals is persisted
 
 ### Requirement: Soft threshold triggers automatic temporary punishment
-When a track score crosses below `blackhole.elo.soft-threshold` (default 700) but not below the perma-ban threshold, the system SHALL automatically apply a temporary punishment attributed to the fixed ELO system source: a CHAT mute for the chat track (duration `auto-ban.chat-soft-duration`, default PT24H) or a NETWORK ban for the gameplay track (duration `auto-ban.gameplay-soft-duration`, default P3D).
+When a section defines a soft threshold and a score crosses from at or above it to below it, without falling below the permanent threshold, the system SHALL apply a temporary punishment in that section for the section's soft duration, attributed to the ELO system source and without an additional ELO cost.
 
 #### Scenario: Chat score drops below the soft threshold
-- **WHEN** a player's CHAT score moves from at or above the soft threshold to below it
-- **THEN** a temporary CHAT punishment is applied using the automatic chat timeout template
+- **WHEN** a player's `chat` score moves from 720 to 680 and the soft threshold is 700
+- **THEN** a temporary mute in section `chat` is applied for the soft duration
 - **AND** the punishment metadata records the reason code of the triggering signal
 
 #### Scenario: Automatic template is created on demand
-- **WHEN** a soft-threshold crossing occurs and no automatic template for that track exists yet
-- **THEN** the system creates one with the configured soft duration and an ELO delta of zero, and reuses it for later crossings
+- **WHEN** a soft-threshold crossing occurs
+- **THEN** the temporary punishment is created directly in the section without a template, since automatic punishments no longer use templates
+
+#### Scenario: Section without soft threshold
+- **WHEN** a section has no soft threshold and a score decreases
+- **THEN** no soft automatic punishment is applied
 
 ### Requirement: Perma-ban threshold triggers permanent ban
-When a track score crosses below `blackhole.elo.perma-ban-threshold` (default 300), the system SHALL apply the operator-configured perma-ban template for that track (`perma-ban-template.chat-id` / `perma-ban-template.gameplay-id`), attributed to the ELO system source. If no template is configured or the configured template no longer exists, the system MUST skip the ban, log a warning and never invent a template.
+A score below a section's permanent threshold SHALL trigger the section's automatic permanent punishment as defined by the `punishment-sections` capability; no operator-configured perma-ban template is required, and the escalation MUST NOT be skipped for lack of configuration.
 
 #### Scenario: Configured perma-ban template is applied
-- **WHEN** a player's GAMEPLAY score crosses below the perma-ban threshold and a gameplay perma-ban template is configured
-- **THEN** that template is applied to the player
+- **WHEN** a player's `network` score drops from 320 to 250 with permanent threshold 300
+- **THEN** the player is permanently banned from section `network` using the section's permanent reason
 - **AND** the soft-threshold punishment is not additionally applied for the same delta
 
 #### Scenario: No perma-ban template configured
-- **WHEN** a player's CHAT score crosses below the perma-ban threshold and no chat perma-ban template is configured
-- **THEN** no punishment is applied and a warning is logged
-- **AND** the threshold-crossed event reports `templateConfigured` as false
+- **WHEN** a player's `chat` score falls below the permanent threshold and no perma-ban template is configured anywhere
+- **THEN** the permanent `chat` punishment is still applied, because escalation no longer depends on a template
 
 ### Requirement: Thresholds act only on genuine downward crossings
-The system SHALL trigger an automatic punishment only when the score before the delta was at or above a threshold and the score after the delta is below it. Further violations while already below a threshold MUST NOT re-trigger that threshold's punishment.
+The soft threshold SHALL trigger only when the score before the delta was at or above it and the score after the delta is below it; further deltas while already below the soft threshold MUST NOT re-trigger it. The permanent threshold follows the escalation rule of `punishment-sections` instead.
 
 #### Scenario: Player already below the soft threshold
-- **WHEN** a player whose CHAT score is already below the soft threshold (but above the perma-ban threshold) receives another negative delta that keeps the score above the perma-ban threshold
-- **THEN** no new automatic punishment is applied
+- **WHEN** a player whose `chat` score is already below the soft threshold (but above the permanent threshold) receives another negative delta that keeps the score above the permanent threshold
+- **THEN** no new soft automatic punishment is applied
 
 ### Requirement: Threshold crossing event
 Every soft or hard threshold crossing SHALL publish an `elo.threshold_crossed` domain event containing the owner, track, tier (SOFT or HARD) and resulting score; HARD events MUST additionally include whether a perma-ban was actually applied (`templateConfigured`).
@@ -130,27 +137,45 @@ When the automatic toxicity flow flags a chat message in `ENFORCE` mode, the sys
 - **THEN** no CHAT_MESSAGE evidence record is created and no ELO history event is written
 
 ### Requirement: Report outcome deltas
-When a report is resolved as ACTIONED, the system SHALL apply `blackhole.elo.report.actioned-delta` (default -100) to the reported player's track derived from the report category (CHAT_ABUSE to CHAT; CHEATING and GRIEFING to GAMEPLAY; OTHER to none). If the resolution also applied a punishment, the reporter MUST receive `report.reward-delta` (default 50) on the same track.
+A report SHALL be resolved at most once: resolving a report that is already ACTIONED or DISMISSED MUST be refused with 409 and apply nothing. When a report is resolved as ACTIONED **without** a punishment template, the system SHALL apply `blackhole.elo.report.actioned-delta` (default -100) to the reported player's score in the section mapped from the report category by `blackhole.elo.report.category-sections` (default CHAT_ABUSE to `chat`; CHEATING and GRIEFING to `network`; OTHER to none). When it is resolved as ACTIONED **with** a template, only the template's step cost is deducted (through the normal apply path) and the actioned delta MUST NOT be applied in addition; the reporter then receives `report.reward-delta` (default 50) in the mapped section. A template MUST only be accepted together with status ACTIONED (otherwise 400), and a template or section that does not exist MUST be a 400 with an error body, distinguishable from a missing report (404).
+
+#### Scenario: Actioned cheating report without punishment
+- **WHEN** a CHEATING report is resolved ACTIONED without a template
+- **THEN** the reported player's `network` score receives -100 with reason REPORT_ACTIONED
+- **AND** the reporter receives no reward
 
 #### Scenario: Actioned cheating report with punishment
-- **WHEN** a CHEATING report is resolved ACTIONED with a punishment template applied
-- **THEN** the reported player's GAMEPLAY track receives -100 with reason REPORT_ACTIONED
-- **AND** the reporter's GAMEPLAY track receives +50 with reason REPORT_REWARDED
+- **WHEN** a CHEATING report is resolved ACTIONED with a template whose step costs 100
+- **THEN** the reported player's `network` score is reduced by 100 once, by the template's cost
+- **AND** no REPORT_ACTIONED delta is applied
+- **AND** the reporter's `network` score receives +50 with reason REPORT_REWARDED
+
+#### Scenario: Template on a dismissed report
+- **WHEN** a report is resolved DISMISSED with a template
+- **THEN** the response is 400 and nothing is applied
+
+#### Scenario: Resolving twice
+- **WHEN** an already ACTIONED report is resolved again
+- **THEN** the response is 409 and neither the template nor any ELO delta is applied again
+
+#### Scenario: Unknown template
+- **WHEN** a report is resolved with a template identifier that does not exist
+- **THEN** the response is 400 with an error body and the report stays unresolved
 
 #### Scenario: Actioned report in category OTHER
-- **WHEN** a report in category OTHER is resolved ACTIONED
+- **WHEN** a report in category OTHER is resolved ACTIONED without a template
 - **THEN** no ELO delta is applied to either party
 
 ### Requirement: ELO profile and history read endpoints
-The system SHALL expose `GET /elo/{owner}` returning the owner's current chat and gameplay scores, or 404 if no ELO profile exists, and `GET /elo/{owner}/history` returning that owner's ELO history events paginated.
+The system SHALL expose `GET /elo/{owner}` returning the owner's score per section together with each section's thresholds, and `GET /elo/{owner}/history` returning that owner's ELO events paginated and filterable by section. An owner without any recorded event MUST be reported with base scores, not 404.
 
 #### Scenario: Profile not found
-- **WHEN** `GET /elo/{owner}` is requested for an owner with no ELO profile
-- **THEN** the response is 404
+- **WHEN** `GET /elo/{owner}` is requested for an owner with no recorded ELO events
+- **THEN** the response is 200 and every enabled section is returned with its base score
 
 #### Scenario: Paginated history
-- **WHEN** `GET /elo/{owner}/history` is requested for an owner with recorded events
-- **THEN** a page of that owner's history events is returned
+- **WHEN** `GET /elo/{owner}/history?section=chat` is requested
+- **THEN** a page of that owner's `chat` events is returned
 
 ### Requirement: Warning template step costs ELO
 
@@ -253,3 +278,21 @@ A scorer failure SHALL record no delta, no flag and no evidence for that message
 - **WHEN** the scorer throws an exception for a message in mode `ENFORCE`
 - **THEN** no delta and no evidence are recorded for that message
 - **AND** the request still answers with flagged false
+
+### Requirement: Manual score adjustment
+The system SHALL expose `POST /elo/{owner}/adjust` with section, signed delta and note, recorded with reason MANUAL_ADJUSTMENT and subject to the same soft and permanent threshold rules as any other delta.
+
+#### Scenario: Adjustment escalates
+- **WHEN** an admin adjusts a player's `network` score by -400 from 600
+- **THEN** the score becomes 200, the event is recorded with the note and the verified caller, and the player is permanently banned from `network`
+
+#### Scenario: Unknown section
+- **WHEN** an adjustment names a section that does not exist
+- **THEN** the response is an error and no score changes
+
+### Requirement: Chat toxicity maps to a section
+Chat toxicity flags SHALL be applied to the section configured by `blackhole.elo.chat.section` (default `chat`).
+
+#### Scenario: Toxic message
+- **WHEN** a chat message is flagged as toxic
+- **THEN** the computed delta is applied to the player's `chat` score
