@@ -29,7 +29,7 @@
 
 ## 6. Verification and wrap-up
 
-- [ ] 6.1 Update `.claude/PROGRESS.md` per PR as it lands
+- [x] 6.1 Update `.claude/PROGRESS.md` per PR as it lands
 - [ ] 6.2 Manual check against a real CloudNet 4.0.0-RC node (not automated): Velocity plugin classloader sees the driver; Bridge server names equal service names; task, group and service bans deny and move off to the fallback; stop/start of a service keeps a service ban on the new instance; plugin on a non-CloudNet proxy starts with one warning; catalogue appears in the UI picker and expires after the proxy stops; record the result in PR 2/3
-- [ ] 6.3 `openspec validate --all --strict`; archive with `docs(openspec): archive integrate-cloudnet-sections` after the PRs merge (archive `staff-temp-bans-elo-escalation` first)
+- [x] 6.3 `openspec validate --all --strict`; archive with `docs(openspec): archive integrate-cloudnet-sections` after the PRs merge (archive `staff-temp-bans-elo-escalation` first)
 - [x] 6.4 Open the pull requests as small stacked PRs against `main` (each squash-merged, title is the Conventional Commit): `feat(sections): target cloudnet tasks, groups and services`, `feat(velocity): enforce cloudnet sections through the bridge api`, `feat(cloudnet): report the cloudnet catalogue to the backend`, `feat(web): pick cloudnet targets in the section editor`, `docs(sections): document the cloudnet integration`
