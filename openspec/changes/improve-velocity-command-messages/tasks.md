@@ -37,4 +37,4 @@ title is a Conventional Commit `feat(velocity): ...`. Run `./gradlew :velocity:t
 
 ## 6. Pull requests
 
-- [ ] 6.1 Open the four stacked pull requests against `main` (each based on the previous branch, retargeted to `main` as its base merges) titled `feat(velocity): add a central style for staff messages`, `feat(velocity): restyle ban, mute and punish feedback`, `feat(velocity): restyle unban and unmute feedback` and `feat(velocity): restyle elo, info and history output`; verify PR lint, CI and `openspec validate --all --strict` pass on each
+- [x] 6.1 Open the four stacked pull requests against `main` (each based on the previous branch, retargeted to `main` as its base merges) titled `feat(velocity): add a central style for staff messages`, `feat(velocity): restyle ban, mute and punish feedback`, `feat(velocity): restyle unban and unmute feedback` and `feat(velocity): restyle elo, info and history output`; verify PR lint, CI and `openspec validate --all --strict` pass on each

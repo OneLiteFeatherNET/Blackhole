@@ -99,7 +99,7 @@ opening. Split into stacked PRs where the reviewer prefers (storage/db/messaging
 
 ## 10. Open the pull requests
 
-- [ ] 10.1 Open the PRs in order with these titles (lowercase, one type, at most 100 characters), each description ending with the session link: `build(deploy): add the blackhole helm chart skeleton`, `feat(deploy): add the application workloads`, `feat(deploy): add clamav to the chart`, `feat(deploy): expose panel, portal and the proxy api`, `feat(deploy): add chart observability`, `ci(deploy): lint and render the chart`, `ci(deploy): publish images and chart to harbor`, `docs(deploy): add the kubernetes runbook`
+- [x] 10.1 Open the PRs in order with these titles (lowercase, one type, at most 100 characters), each description ending with the session link: `build(deploy): add the blackhole helm chart skeleton`, `feat(deploy): add the application workloads`, `feat(deploy): add clamav to the chart`, `feat(deploy): expose panel, portal and the proxy api`, `feat(deploy): add chart observability`, `ci(deploy): lint and render the chart`, `ci(deploy): publish images and chart to harbor`, `docs(deploy): add the kubernetes runbook`
 - [ ] 10.2 Open the Kubernetes-FLUX PR (group 9) once the first chart version is in Harbor, title `feat(blackhole): deploy blackhole to feather-core`, linking this change
 - [ ] 10.3 Run `gh pr checks --watch` on each PR; do not merge without the user's go-ahead
 - [ ] 10.4 Archive the change after rollout: `docs(openspec): archive deploy-to-kubernetes`

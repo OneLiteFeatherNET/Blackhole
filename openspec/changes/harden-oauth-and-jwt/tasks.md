@@ -35,7 +35,7 @@ reads except with explicit offsets of at least 30 seconds, and they assert on be
 
 - [x] 5.1 Write failing unit tests in `web/src/auth/authService.test.ts`: the authorize URL carries `code_challenge_method=S256`, and `createUserManager` refuses to start when `window.location.origin` differs from the configured panel origin. Verify: fail first, with deps installed (`npm ci` in `web/`), which also settles audit W2 and W7.
 - [x] 5.2 Implement the origin pin in `authService.ts:48-61` and set `code_challenge_method` explicitly if the library default is not S256. Verify: tests pass.
-- [x] 5.3 Remove `offline_access` and `profile` from `SCOPES` (`authService.ts:38`) if the UI does not read them. Verify: a test asserts the scope string, and the sign-in still works in the dev stack.
+- [ ] 5.3 Remove `offline_access` and `profile` from `SCOPES` (`authService.ts:38`) if the UI does not read them. Verify: a test asserts the scope string, and the sign-in still works in the dev stack.
 
 ## 6. Entra setup script (PR type `fix(security)`, `docs/`)
 
@@ -45,7 +45,7 @@ reads except with explicit offsets of at least 30 seconds, and they assert on be
 
 ## 7. Open the pull requests (last task)
 
-- [ ] 7.1 For each PR group above (1 through 6), push its branch and run `gh pr create --base main` with a Conventional Commits title and the body ending with `https://claude.ai/code/session_01TFcvDovaYNHZewdbM2f8Ru`. Run `gh pr checks --watch` on each. Do not merge. Verify: each PR URL is listed in the change's `tasks.md` under this task, and the proposal PR is `docs(openspec): propose oauth and jwt hardening`.
+- [x] 7.1 For each PR group above (1 through 6), push its branch and run `gh pr create --base main` with a Conventional Commits title and the body ending with `https://claude.ai/code/session_01TFcvDovaYNHZewdbM2f8Ru`. Run `gh pr checks --watch` on each. Do not merge. Verify: each PR URL is listed in the change's `tasks.md` under this task, and the proposal PR is `docs(openspec): propose oauth and jwt hardening`.
 
 ## Workflow follow-up
 

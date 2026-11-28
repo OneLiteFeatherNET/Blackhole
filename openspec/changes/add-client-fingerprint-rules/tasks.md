@@ -64,4 +64,4 @@ here); client spec bumps use the next free number as well.
 
 ## 8. Pull requests
 
-- [ ] 8.1 Open the PRs in order with the titles above, each based on its predecessor's branch (the first on `main`), each body ending with the session link; none merged by the author. Archive after the last merge with `docs(openspec): archive add-client-fingerprint-rules`
+- [x] 8.1 Open the PRs in order with the titles above, each based on its predecessor's branch (the first on `main`), each body ending with the session link; none merged by the author. Archive after the last merge with `docs(openspec): archive add-client-fingerprint-rules`
