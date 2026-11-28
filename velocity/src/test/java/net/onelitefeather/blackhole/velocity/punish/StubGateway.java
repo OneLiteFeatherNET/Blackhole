@@ -294,7 +294,7 @@ public final class StubGateway implements BackendGateway {
 
     @Override
     public net.onelitefeather.blackhole.client.model.KickAccepted kick(String idempotencyKey, String owner,
-            net.onelitefeather.blackhole.client.model.KickScope scope, String target, String reason) {
+            net.onelitefeather.blackhole.client.model.KickScope scope, String target, String reason, java.util.UUID source) {
         throw new UnsupportedOperationException("kick");
     }
 

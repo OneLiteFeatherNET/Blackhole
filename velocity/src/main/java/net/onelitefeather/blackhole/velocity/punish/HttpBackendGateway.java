@@ -263,8 +263,8 @@ public final class HttpBackendGateway implements BackendGateway {
     }
 
     @Override
-    public KickAccepted kick(String idempotencyKey, String owner, KickScope scope, String target, String reason) throws ApiException {
-        return this.kickApi.kickPlayer(idempotencyKey, new KickCreateRequest().owner(owner).scope(scope).target(target).reason(reason));
+    public KickAccepted kick(String idempotencyKey, String owner, KickScope scope, String target, String reason, UUID source) throws ApiException {
+        return this.kickApi.kickPlayer(idempotencyKey, new KickCreateRequest().owner(owner).scope(scope).target(target).reason(reason).onBehalfOf(source));
     }
 
     @Override

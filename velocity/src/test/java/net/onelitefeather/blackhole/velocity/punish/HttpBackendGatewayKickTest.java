@@ -10,12 +10,15 @@ import org.junit.jupiter.api.Test;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The kick calls reach the backend as HTTP with the proxy's own token; nothing is sent over the bus. */
 class HttpBackendGatewayKickTest {
+
+    private static final UUID SENDER = UUID.fromString("00000000-0000-4000-8000-0000000000a1");
 
     private static final TokenSource TOKEN = new TokenSource() {
         @Override
@@ -65,10 +68,20 @@ class HttpBackendGatewayKickTest {
         FakeHttpClient transport = new FakeHttpClient().answer(202,
                 "{\"id\":\"k-1\",\"kind\":\"PLAYER\",\"status\":\"PENDING\",\"deadlineAt\":2,\"warnings\":[],\"repeated\":false}");
 
-        gateway(transport).kick("key-1", "owner-hash", KickScope.NETWORK, null, "calm down");
+        gateway(transport).kick("key-1", "owner-hash", KickScope.NETWORK, null, "calm down", SENDER);
 
         var request = transport.requests().getFirst();
         assertEquals("key-1", request.headers().firstValue("Idempotency-Key").orElse(""));
         assertEquals("/kick", request.uri().getPath());
+    }
+
+    @Test
+    void aKickNamesTheSenderWhoTypedItAsOnBehalfOf() throws Exception {
+        FakeHttpClient transport = new FakeHttpClient().answer(202,
+                "{\"id\":\"k-1\",\"kind\":\"PLAYER\",\"status\":\"PENDING\",\"deadlineAt\":2,\"warnings\":[],\"repeated\":false}");
+
+        gateway(transport).kick("key-2", "owner-hash", KickScope.NETWORK, null, "calm down", SENDER);
+
+        assertTrue(transport.bodyOf(0).contains("\"onBehalfOf\":\"" + SENDER + "\""), transport.bodyOf(0));
     }
 }
