@@ -201,6 +201,7 @@ public class VanillaImportService {
             PunishmentEntity punishment = new PunishmentEntity(
                     IdGenerator.generateId(), SYSTEM_IMPORT_SOURCE, owner, sectionKey, expirationMillis.isEmpty(), createdMillis, template, metaData
             );
+            punishment.setPlayerUuid(rawUuid);
             punishment.setRecordedByOid(actor.oid());
             PunishmentEntity savedPunishment = this.punishmentRepository.save(punishment);
 
