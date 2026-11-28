@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { fakeHttpAuth } from '../test/auth'
 import { fakeFetch } from '../test/fakeFetch'
 import { createBlackholeApi } from './blackhole'
+import { errorFromBody, toResult } from './http'
 
 function apiWith(responses: Parameters<typeof fakeFetch>[0], authOptions: Parameters<typeof fakeHttpAuth>[0] = {}) {
   const { calls, impl } = fakeFetch(responses)
@@ -122,5 +123,39 @@ describe('other answers', () => {
 
     expect(calls, 'requests sent').toHaveLength(1)
     expect(events.renewals + events.signIns + events.forbidden, 'auth reactions').toBe(0)
+  })
+})
+
+describe('error bodies', () => {
+  it('an old body keeps its errorMessage as the message', () => {
+    const error = errorFromBody(404, { errorMessage: 'there is no such link', kind: 'NOT_FOUND' })
+
+    expect(error).toEqual({ status: 404, message: 'there is no such link', kind: 'NOT_FOUND' })
+  })
+
+  it('a problem body gives its detail as the message', () => {
+    const error = errorFromBody(404, {
+      type: 'https://blackhole.onelitefeather.net/problems/not-eligible',
+      title: 'Not eligible',
+      status: 404,
+      detail: 'the Ban ID cannot be used to open a ticket',
+      code: 'NOT_ELIGIBLE',
+    })
+
+    expect(error.message).toBe('the Ban ID cannot be used to open a ticket')
+  })
+
+  it('a problem body without a kind gets the kind of its status', () => {
+    const error = errorFromBody(404, { type: 'about:blank', title: 'Not Found', status: 404, detail: 'not here' })
+
+    expect(error.kind).toBe('NOT_FOUND')
+  })
+
+  it('a problem code reaches the error when the caller keeps codes', async () => {
+    const problem = { type: 'https://blackhole.onelitefeather.net/problems/invalid-code', title: 'Invalid code', status: 400, detail: 'the code is wrong', code: 'INVALID_CODE' }
+
+    const result = await toResult(Promise.resolve({ error: problem, response: new Response(null, { status: 400 }) }), { keepCode: true })
+
+    expect(result.ok === false && result.error.code).toBe('INVALID_CODE')
   })
 })
