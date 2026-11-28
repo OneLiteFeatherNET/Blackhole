@@ -47,6 +47,15 @@ Discord are published as `case.message_added|edited|deleted` too (channel `DISCO
 Publishing must stay non-blocking: `NatsEventTransport` uses `publishAsync` and `DomainEventPublisher` only attaches a failure logger to
 the returned stage. Never wait for the ack on the calling thread (it may be a Netty event-loop thread).
 
+## Live signals (`live/`, not an event)
+
+The appeal and case live streams fan out across replicas through the `ChangeSignalTransport` port. `NatsChangeSignalTransport`
+(`@Primary`) delivers a signal to this replica's listeners first, then publishes it on the core NATS subject `blackhole.live.case`
+through the `LiveBus` port (`NatsLiveBus`, one `NatsConnectionProvider` connection). It is a core subscription, not JetStream: no
+stream, no replay, at most once. Each replica attaches once (retried every 5 s on the `LiveScheduler` while NATS is down) and drops
+its own echoed message by a per-process origin id. The wire form is `origin TAB kind TAB audience TAB seq TAB caseKey`: no text. A
+lost signal only delays the client's safety poll. `InProcessTransport` stays as the single-replica adapter for tests.
+
 ## Evidence events
 
 `evidence.attached` and `evidence.deleted` are published by `EvidenceService` (payloads built in
