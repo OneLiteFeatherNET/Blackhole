@@ -88,7 +88,9 @@ export function errorFromBody(status: number, body: unknown): ApiError {
     message = body.trim()
   } else if (isRecord(body)) {
     const embedded = isRecord(body._embedded) ? body._embedded.errors : undefined
+    // An RFC 9457 problem (application/problem+json) carries its human text in `detail`.
     if (typeof body.errorMessage === 'string') message = body.errorMessage
+    else if (typeof body.detail === 'string') message = body.detail
     else if (Array.isArray(embedded) && isRecord(embedded[0]) && typeof embedded[0].message === 'string') {
       // Micronaut's bean validation lists the violated constraint here; "message" is only the status text.
       message = embedded[0].message
