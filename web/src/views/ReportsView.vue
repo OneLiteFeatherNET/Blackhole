@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { type LocationQuery, useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { LIST_QUERY } from '../router/listQuery'
+import { useListState } from '../router/useListState'
 import { useApi } from '../api/inject'
 import type { Report, ReportStatus } from '../api/types'
 import DataTable, { type DataColumn } from '../components/DataTable.vue'
@@ -19,7 +21,6 @@ import { useResource } from '../composables/useResource'
 import { formatDateTime, shortHash } from '../format'
 import { createListKeys, detailIsShown, listIsShown, rowDomId } from '../nav/listDetail'
 import { useBreakpoint } from '../nav/useBreakpoint'
-import { choiceOf } from '../router/queryChoice'
 import { useSessionStore } from '../stores/session'
 import ReportDetailView from './ReportDetailView.vue'
 
@@ -38,37 +39,13 @@ const listShown = computed(() => listIsShown(size.value, props.id !== undefined)
 const detailShown = computed(() => detailIsShown(size.value, props.id !== undefined))
 const detailPane = ref<HTMLElement | null>(null)
 
-// The status filter is open, resolved or all. Open is the default, so the address does not carry it. The address of
-// the earlier version (`show=all`) still means all until the filter is changed.
-const STATUSES = ['open', 'resolved', 'all'] as const
-type Status = (typeof STATUSES)[number]
-
-function statusOf(query: LocationQuery): Status {
-  return choiceOf(query, 'status', STATUSES, query.show === 'all' ? 'all' : 'open')
-}
-
-/** The toolbar value: '' is open, so an applied default does not show as a chip. */
-const valueOf = (status: Status) => (status === 'open' ? '' : status)
-const statusOfValue = (value: string | undefined): Status => (value === 'resolved' || value === 'all' ? value : 'open')
-
-function toQuery(status: Status): LocationQuery {
-  const query: LocationQuery = { ...route.query }
-  delete query.show
-  if (status === 'open') delete query.status
-  else query.status = status
-  return query
-}
-
-// The player filter is an owner hash (128 hex characters), never a name. Any other value is not a filter.
-const OWNER_HASH = /^[a-f0-9]{128}$/i
-const player = computed(() => {
-  const raw = route.query.player
-  return typeof raw === 'string' && OWNER_HASH.test(raw) ? raw : ''
-})
-
-const values = ref<Record<string, string>>({ status: valueOf(statusOf(route.query)) })
-const status = computed(() => statusOfValue(values.value.status))
+// The list state is in the address (`listQuery.ts`): `status` is open, resolved or all (open is the default, so it is
+// not written), and `player` is the owner hash of the one player whose reports are shown.
+const LIST = LIST_QUERY.reports!
+const values = useListState(LIST)
+const status = computed(() => values.value.status)
 const showAll = computed(() => status.value === 'all')
+const player = computed(() => values.value.player)
 
 const filters = computed<FilterDef[]>(() => [
   {
@@ -83,7 +60,7 @@ const filters = computed<FilterDef[]>(() => [
   },
 ])
 
-// The owner's reports come from the player's own list (`reportsAgainst`); everything else from the full list.
+// The player's own reports come from the player's list (`reportsAgainst`); everything else from the full list.
 const reports = useResource(() => (player.value ? api.reportsAgainst(player.value) : api.reports()))
 watch(player, () => void reports.reload())
 const resolving = ref<Report | null>(null)
@@ -91,7 +68,7 @@ const message = ref('')
 
 const isOpen = (entry: Report) => OPEN.includes(entry.status ?? 'OPEN')
 const visible = computed(() =>
-  (reports.data.value ?? []).filter((entry) => status.value === 'all' || isOpen(entry) === (status.value === 'open')),
+  (reports.data.value ?? []).filter((entry) => status.value === 'all' || isOpen(entry) === (status.value !== 'resolved')),
 )
 const emptyTitle = computed(() => {
   if (showAll.value) return t('reports.noneYet')
@@ -170,25 +147,13 @@ function rowProps(row: Report, index: number): Record<string, unknown> {
   }
 }
 
-// The filter writes the route query; the route query (Back, a reload) writes the filter.
-watch(values, (next) => void router.replace({ query: toQuery(statusOfValue(next.status)) }))
-watch(
-  () => route.query,
-  (query) => {
-    const next = valueOf(statusOf(query))
-    if (next !== values.value.status) values.value = { status: next }
-  },
-)
-
 function showEverything(): void {
   values.value = { status: 'all' }
 }
 
 /** Removes the player filter from the address; the list is then loaded again for every player (by the watch on `player`). */
 function clearPlayer(): void {
-  const query: LocationQuery = { ...route.query }
-  delete query.player
-  void router.replace({ query })
+  values.value = { player: '' }
 }
 
 async function done(text: string): Promise<void> {

@@ -75,7 +75,7 @@ describe('ReportsView: page template', () => {
 
   it('starts with every report when the route query asks for all', async () => {
     const { api } = setup()
-    const { wrapper } = await mountWithApp(ReportsView, { api: mockApi(api), path: '/reports?show=all' })
+    const { wrapper } = await mountWithApp(ReportsView, { api: mockApi(api), path: '/reports?status=all' })
 
     expect(wrapper.findAll('tbody tr')).toHaveLength(2)
 
