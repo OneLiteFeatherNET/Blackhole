@@ -1,7 +1,7 @@
 rootProject.name = "Blackhole"
 
 plugins {
-    id("io.micronaut.platform.catalog") version "5.0.2"
+    id("io.micronaut.platform.catalog") version "5.1.0"
 }
 
 // Both onelitefeather.dev repos below share one account - read the same
