@@ -1,5 +1,111 @@
 # Changelog
 
+## [3.0.0](https://github.com/OneLiteFeatherNET/Blackhole/compare/v2.3.0...v3.0.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* **backend:** error bodies are RFC 9457 problems; codes move to the code member.
+
+### Features
+
+* **api:** add read-by-id endpoints for the staff panel ([#549](https://github.com/OneLiteFeatherNET/Blackhole/issues/549)) ([0ddcd18](https://github.com/OneLiteFeatherNET/Blackhole/commit/0ddcd189b464b67291e8888053955fe63f11b720))
+* **appeal:** push chat updates across replicas over nats ([#644](https://github.com/OneLiteFeatherNET/Blackhole/issues/644)) ([c6e93e4](https://github.com/OneLiteFeatherNET/Blackhole/commit/c6e93e4055cf59a55e173ad8c41b02dbe70f3798))
+* **appeal:** require a proof-of-work challenge for sign-in and filing ([#548](https://github.com/OneLiteFeatherNET/Blackhole/issues/548)) ([ed0df49](https://github.com/OneLiteFeatherNET/Blackhole/commit/ed0df49b72203a88599a21d484126e6f30b1b67b))
+* **backend:** serve problem details from discord and staff links ([#438](https://github.com/OneLiteFeatherNET/Blackhole/issues/438)) ([3f43f45](https://github.com/OneLiteFeatherNET/Blackhole/commit/3f43f45778510d29119324418e6b22c507ebce2b))
+* **case:** edit cases in bulk through the api ([#541](https://github.com/OneLiteFeatherNET/Blackhole/issues/541)) ([1a72969](https://github.com/OneLiteFeatherNET/Blackhole/commit/1a729690628d26310db904735a50929f1bf9120a))
+* **case:** select players' cases and edit them in bulk ([#540](https://github.com/OneLiteFeatherNET/Blackhole/issues/540)) ([51dae31](https://github.com/OneLiteFeatherNET/Blackhole/commit/51dae31ef76cc389cf0d30dd0a6008fa2e00f92e))
+* **integration:** add integration registry and machine principal ([#571](https://github.com/OneLiteFeatherNET/Blackhole/issues/571)) ([03a0308](https://github.com/OneLiteFeatherNET/Blackhole/commit/03a03081aa441ba72364bf04a2830784b9f6240f))
+* **integration:** ingest detections with schema validation ([#579](https://github.com/OneLiteFeatherNET/Blackhole/issues/579)) ([46d9978](https://github.com/OneLiteFeatherNET/Blackhole/commit/46d9978fc9d3d2a5bbc4359438c1c5420d446af8))
+* **integration:** render detections in the staff panel ([#574](https://github.com/OneLiteFeatherNET/Blackhole/issues/574)) ([d7e6996](https://github.com/OneLiteFeatherNET/Blackhole/commit/d7e6996ece0e34775d4228677baf489acf24183f))
+* **web:** add the appeal detail page at /appeals/:id ([#583](https://github.com/OneLiteFeatherNET/Blackhole/issues/583)) ([720afa7](https://github.com/OneLiteFeatherNET/Blackhole/commit/720afa75bc6dfeaadbf49ef32415d2e6a6d52bda))
+* **web:** add the entity header with state, owner and breadcrumbs ([#584](https://github.com/OneLiteFeatherNET/Blackhole/issues/584)) ([21f8d70](https://github.com/OneLiteFeatherNET/Blackhole/commit/21f8d70577bfbdd46d0c0031f6c62fac9757cd4c))
+* **web:** address case notes, messages, protocols and evidence by url ([#593](https://github.com/OneLiteFeatherNET/Blackhole/issues/593)) ([939e70c](https://github.com/OneLiteFeatherNET/Blackhole/commit/939e70c2f5214dea9d63057c498a79b8ecf95f2d))
+* **web:** address exemption reviews by url ([#588](https://github.com/OneLiteFeatherNET/Blackhole/issues/588)) ([8e3d491](https://github.com/OneLiteFeatherNET/Blackhole/commit/8e3d4917cf58a778556416f543d78963b810a92b))
+* **web:** address ip bans, area bans, guard, vpn policy and allow list by url ([#587](https://github.com/OneLiteFeatherNET/Blackhole/issues/587)) ([a11b30c](https://github.com/OneLiteFeatherNET/Blackhole/commit/a11b30c90400431b0226ce051d623becf140febd))
+* **web:** address players, punishments and warnings by url ([#591](https://github.com/OneLiteFeatherNET/Blackhole/issues/591)) ([00115db](https://github.com/OneLiteFeatherNET/Blackhole/commit/00115dbf94dc136acf8fec36b3dbd9829fd7a280))
+* **web:** address rollback, kick, audit and import entries by url ([#586](https://github.com/OneLiteFeatherNET/Blackhole/issues/586)) ([6b2bb6e](https://github.com/OneLiteFeatherNET/Blackhole/commit/6b2bb6eeb020ac031c992cdf751c205bf34b3859))
+* **web:** address templates, sections, client rules and appeal terms by url ([#585](https://github.com/OneLiteFeatherNET/Blackhole/issues/585)) ([75698c4](https://github.com/OneLiteFeatherNET/Blackhole/commit/75698c4d57b432519c3576763678ff930bced6d2))
+* **web:** group the navigation by job and add badges and shortcuts ([#553](https://github.com/OneLiteFeatherNET/Blackhole/issues/553)) ([4e606f3](https://github.com/OneLiteFeatherNET/Blackhole/commit/4e606f320141550668d17dcb7d517bede081f9b7))
+* **web:** keep list filters and sort in the url and redirect old paths ([#594](https://github.com/OneLiteFeatherNET/Blackhole/issues/594)) ([2ee979c](https://github.com/OneLiteFeatherNET/Blackhole/commit/2ee979c8806dda357179fb9bae35e354bba2df0a))
+* **web:** open cases and reports in list and detail panes ([#590](https://github.com/OneLiteFeatherNET/Blackhole/issues/590)) ([1e9c371](https://github.com/OneLiteFeatherNET/Blackhole/commit/1e9c371d1a30a26d343d653c3cbcfa3112b10620))
+* **web:** open dialogs from the route and add copy link ([#582](https://github.com/OneLiteFeatherNET/Blackhole/issues/582)) ([d8e78c0](https://github.com/OneLiteFeatherNET/Blackhole/commit/d8e78c0b12d1e0d78ba63e2fc82371c35cf79b74))
+* **web:** read problem details error bodies ([#626](https://github.com/OneLiteFeatherNET/Blackhole/issues/626)) ([11cc2e8](https://github.com/OneLiteFeatherNET/Blackhole/commit/11cc2e863c029a675c52a840f1eebcbae59dacf8))
+* **web:** resolve and dismiss reports on their own routes ([#592](https://github.com/OneLiteFeatherNET/Blackhole/issues/592)) ([0c76505](https://github.com/OneLiteFeatherNET/Blackhole/commit/0c765054b8956f6ebb786cab0b26969ae3129437))
+* **web:** show cases and appeals changed by others in the inbox ([#589](https://github.com/OneLiteFeatherNET/Blackhole/issues/589)) ([6542303](https://github.com/OneLiteFeatherNET/Blackhole/commit/654230389275f7000cbcf98e9e39452ee0a15138))
+* **web:** turn the inbox into a work queue ([#547](https://github.com/OneLiteFeatherNET/Blackhole/issues/547)) ([bc9c48b](https://github.com/OneLiteFeatherNET/Blackhole/commit/bc9c48b76fd6203f670cfba3579ae944562d0a6c))
+
+
+### Bug Fixes
+
+* **audit:** record who a kick was made on behalf of ([#642](https://github.com/OneLiteFeatherNET/Blackhole/issues/642)) ([e2c7f0a](https://github.com/OneLiteFeatherNET/Blackhole/commit/e2c7f0a041f11cb1241c563d5c503e6cedcc7b87))
+* **case:** fix conversation scrolling and the tab bar scrollbar ([#555](https://github.com/OneLiteFeatherNET/Blackhole/issues/555)) ([0f7b7a9](https://github.com/OneLiteFeatherNET/Blackhole/commit/0f7b7a912dcbe6b999fd0403e91fc6b9cc200691))
+* **deps:** update dependency altcha to v3.7.0 ([#550](https://github.com/OneLiteFeatherNET/Blackhole/issues/550)) ([a5d2d83](https://github.com/OneLiteFeatherNET/Blackhole/commit/a5d2d83a5de2a877e1a453a00080053fdffc2f70))
+* **deps:** update dependency com.fasterxml.jackson:jackson-bom to v2.23.0 ([#602](https://github.com/OneLiteFeatherNET/Blackhole/issues/602)) ([b82b3c0](https://github.com/OneLiteFeatherNET/Blackhole/commit/b82b3c05cf36357bbc30cff1ddf3e7d8fab90bf0))
+* **deps:** update dependency com.networknt:json-schema-validator to v3 ([#581](https://github.com/OneLiteFeatherNET/Blackhole/issues/581)) ([39f9a0f](https://github.com/OneLiteFeatherNET/Blackhole/commit/39f9a0f1645cf6f27f15c4d12d5cef7ee1bd2b0e))
+* **deps:** update dependency com.networknt:json-schema-validator to v3.0.1 ([#624](https://github.com/OneLiteFeatherNET/Blackhole/issues/624)) ([420dc91](https://github.com/OneLiteFeatherNET/Blackhole/commit/420dc9183ad950ceddc787d5479f524da835994d))
+* **deps:** update dependency com.networknt:json-schema-validator to v3.0.2 ([#627](https://github.com/OneLiteFeatherNET/Blackhole/issues/627)) ([4f933e5](https://github.com/OneLiteFeatherNET/Blackhole/commit/4f933e535c971ac3418ec5c99b03c34e5614e27b))
+* **deps:** update dependency com.networknt:json-schema-validator to v3.0.3 ([#628](https://github.com/OneLiteFeatherNET/Blackhole/issues/628)) ([36cef32](https://github.com/OneLiteFeatherNET/Blackhole/commit/36cef322871ebc9ab4be5c4013ef9c0e8261e7d1))
+* **deps:** update dependency com.networknt:json-schema-validator to v3.0.4 ([#631](https://github.com/OneLiteFeatherNET/Blackhole/issues/631)) ([d72a62d](https://github.com/OneLiteFeatherNET/Blackhole/commit/d72a62d0f75378acc3282fd7132270b5411c4b90))
+* **deps:** update dependency com.networknt:json-schema-validator to v3.0.5 ([#633](https://github.com/OneLiteFeatherNET/Blackhole/issues/633)) ([67cc3f1](https://github.com/OneLiteFeatherNET/Blackhole/commit/67cc3f12dee05d2689276b922e44789e59541169))
+* **deps:** update dependency com.networknt:json-schema-validator to v3.0.6 ([#636](https://github.com/OneLiteFeatherNET/Blackhole/issues/636)) ([a06a11b](https://github.com/OneLiteFeatherNET/Blackhole/commit/a06a11b0515ce31e9b3d70521ec37816b3554b4f))
+* **deps:** update dependency com.networknt:json-schema-validator to v3.0.7 ([#647](https://github.com/OneLiteFeatherNET/Blackhole/issues/647)) ([8394aff](https://github.com/OneLiteFeatherNET/Blackhole/commit/8394aff1f868765e972f758621e7cb2556c8e752))
+* **deps:** update dependency com.networknt:json-schema-validator to v3.0.8 ([#649](https://github.com/OneLiteFeatherNET/Blackhole/issues/649)) ([5c68f43](https://github.com/OneLiteFeatherNET/Blackhole/commit/5c68f439a05520147a9fc49367008d841591cf54))
+* **deps:** update dependency com.networknt:json-schema-validator to v3.0.9 ([#650](https://github.com/OneLiteFeatherNET/Blackhole/issues/650)) ([d9e2742](https://github.com/OneLiteFeatherNET/Blackhole/commit/d9e274288849c14bee2d6b42f86dd166bba4504e))
+* **deps:** update dependency io.nats:jnats to v2.27.0 ([#610](https://github.com/OneLiteFeatherNET/Blackhole/issues/610)) ([6b7a6ce](https://github.com/OneLiteFeatherNET/Blackhole/commit/6b7a6ce8ab672312f7cccbaa519448673a3695e2))
+* **deps:** update dependency io.sentry:sentry to v8.63.0 ([#597](https://github.com/OneLiteFeatherNET/Blackhole/issues/597)) ([a0a435e](https://github.com/OneLiteFeatherNET/Blackhole/commit/a0a435ec8dfc2e6b1400ae4151b7d21e23ba5433))
+* **deps:** update dependency io.sentry:sentry to v8.64.0 ([#605](https://github.com/OneLiteFeatherNET/Blackhole/issues/605)) ([87d54ba](https://github.com/OneLiteFeatherNET/Blackhole/commit/87d54bae74e366382f586c4375ef27686d7eb4df))
+* **deps:** update dependency io.sentry:sentry to v8.65.0 ([#620](https://github.com/OneLiteFeatherNET/Blackhole/issues/620)) ([38960d4](https://github.com/OneLiteFeatherNET/Blackhole/commit/38960d471edd3c5286e5ce3684d861693795f12f))
+* **deps:** update dependency io.sentry:sentry to v8.65.1 ([#622](https://github.com/OneLiteFeatherNET/Blackhole/issues/622)) ([a468bd9](https://github.com/OneLiteFeatherNET/Blackhole/commit/a468bd97d9d9fddeeecf53ca71c7c24aebf2386a))
+* **deps:** update dependency io.sentry:sentry to v8.66.0 ([#629](https://github.com/OneLiteFeatherNET/Blackhole/issues/629)) ([65f1680](https://github.com/OneLiteFeatherNET/Blackhole/commit/65f16807b3ae81f8fab69d97f0843d7bdc884fa3))
+* **deps:** update dependency io.sentry:sentry to v8.67.0 ([#658](https://github.com/OneLiteFeatherNET/Blackhole/issues/658)) ([fd2ed08](https://github.com/OneLiteFeatherNET/Blackhole/commit/fd2ed08d310cbbecc95b7c46dd0a2b56b445e08e))
+* **deps:** update dependency io.sentry:sentry to v8.68.0 ([#666](https://github.com/OneLiteFeatherNET/Blackhole/issues/666)) ([67f9122](https://github.com/OneLiteFeatherNET/Blackhole/commit/67f91221aa902203ca167b53c93514345ba2dec4))
+* **deps:** update dependency org.bouncycastle:bcprov-jdk18on to v1.87 ([#606](https://github.com/OneLiteFeatherNET/Blackhole/issues/606)) ([4223ef6](https://github.com/OneLiteFeatherNET/Blackhole/commit/4223ef623b139e2e6c8084321509842b7099ac6b))
+* **deps:** update dependency software.amazon.awssdk:s3 to v2.57.10 ([#596](https://github.com/OneLiteFeatherNET/Blackhole/issues/596)) ([30af865](https://github.com/OneLiteFeatherNET/Blackhole/commit/30af8657978f531f59310674b8358aeef7e610df))
+* **deps:** update dependency software.amazon.awssdk:s3 to v2.57.11 ([#601](https://github.com/OneLiteFeatherNET/Blackhole/issues/601)) ([a5d7263](https://github.com/OneLiteFeatherNET/Blackhole/commit/a5d726335a31ddea1c62ff9ba4210ea7d818fbfc))
+* **deps:** update dependency software.amazon.awssdk:s3 to v2.57.12 ([#603](https://github.com/OneLiteFeatherNET/Blackhole/issues/603)) ([22ca155](https://github.com/OneLiteFeatherNET/Blackhole/commit/22ca155256fdd2cc5b99a7805151364945830f6f))
+* **deps:** update dependency software.amazon.awssdk:s3 to v2.57.13 ([#604](https://github.com/OneLiteFeatherNET/Blackhole/issues/604)) ([1b1856c](https://github.com/OneLiteFeatherNET/Blackhole/commit/1b1856c7dcd0b8120e9de9429512d1ad5506b773))
+* **deps:** update dependency software.amazon.awssdk:s3 to v2.57.9 ([#595](https://github.com/OneLiteFeatherNET/Blackhole/issues/595)) ([c8f4c1c](https://github.com/OneLiteFeatherNET/Blackhole/commit/c8f4c1c3e545edb9ad5aeebddf8e757c842a9412))
+* **deps:** update dependency software.amazon.awssdk:s3 to v2.58.0 ([#607](https://github.com/OneLiteFeatherNET/Blackhole/issues/607)) ([fb679b4](https://github.com/OneLiteFeatherNET/Blackhole/commit/fb679b40983db7586af0874f085d7dc71823c1c1))
+* **deps:** update dependency software.amazon.awssdk:s3 to v2.59.0 ([#623](https://github.com/OneLiteFeatherNET/Blackhole/issues/623)) ([495ebcb](https://github.com/OneLiteFeatherNET/Blackhole/commit/495ebcb50863605e9645bd0d42263aa3fbf07c35))
+* **deps:** update dependency software.amazon.awssdk:s3 to v2.59.1 ([#634](https://github.com/OneLiteFeatherNET/Blackhole/issues/634)) ([fdba0e1](https://github.com/OneLiteFeatherNET/Blackhole/commit/fdba0e182a71a2b4bb3b734c83165d642412ed9e))
+* **deps:** update dependency software.amazon.awssdk:s3 to v2.59.2 ([#637](https://github.com/OneLiteFeatherNET/Blackhole/issues/637)) ([727af61](https://github.com/OneLiteFeatherNET/Blackhole/commit/727af61f84d98fef8faff2f421fba37b48c45860))
+* **deps:** update dependency software.amazon.awssdk:s3 to v2.59.3 ([#638](https://github.com/OneLiteFeatherNET/Blackhole/issues/638)) ([805dac0](https://github.com/OneLiteFeatherNET/Blackhole/commit/805dac017d18498bd23a5151eed677396b0f64ac))
+* **deps:** update patch updates (patch) ([#517](https://github.com/OneLiteFeatherNET/Blackhole/issues/517)) ([228efd8](https://github.com/OneLiteFeatherNET/Blackhole/commit/228efd89cf06568db2b185a8fc5e05fdd0c59391))
+* **docker:** pin base images to patched temurin 25.0.5.1 ([#611](https://github.com/OneLiteFeatherNET/Blackhole/issues/611)) ([6f7d975](https://github.com/OneLiteFeatherNET/Blackhole/commit/6f7d975f4bc22075ce9bc74f47edb40dbcce1c58))
+* **portal:** cap request bodies while they are read ([#558](https://github.com/OneLiteFeatherNET/Blackhole/issues/558)) ([2cc9313](https://github.com/OneLiteFeatherNET/Blackhole/commit/2cc93132611e3988dfae32256b95e972ae514460))
+* **portal:** keep sign-out honest when the request fails ([#565](https://github.com/OneLiteFeatherNET/Blackhole/issues/565)) ([2065a88](https://github.com/OneLiteFeatherNET/Blackhole/commit/2065a88ffd8950767af88eb174f02278747a42b0))
+* **portal:** move focus to new views and make the thread and lightbox keyboard-safe ([#566](https://github.com/OneLiteFeatherNET/Blackhole/issues/566)) ([ba1dcc7](https://github.com/OneLiteFeatherNET/Blackhole/commit/ba1dcc7284ce55aa40cdbc96dcf002b8e05f8767))
+* **portal:** name the outage and offer a retry when the challenge cannot load ([#559](https://github.com/OneLiteFeatherNET/Blackhole/issues/559)) ([586eac4](https://github.com/OneLiteFeatherNET/Blackhole/commit/586eac454d5f7635207852c9daabb4895399ebf1))
+* **portal:** report a message that fails after the appeal is filed ([#562](https://github.com/OneLiteFeatherNET/Blackhole/issues/562)) ([7a5243e](https://github.com/OneLiteFeatherNET/Blackhole/commit/7a5243e3f8b3ab33163a6cab50c9b8b0833d6e39))
+* **portal:** send permissions-policy, coop and corp headers ([#567](https://github.com/OneLiteFeatherNET/Blackhole/issues/567)) ([2d6c33a](https://github.com/OneLiteFeatherNET/Blackhole/commit/2d6c33a38a19018397772d9d3158827ea040659c))
+* **portal:** show a retry state when the punishment cannot be loaded ([#560](https://github.com/OneLiteFeatherNET/Blackhole/issues/560)) ([438bda7](https://github.com/OneLiteFeatherNET/Blackhole/commit/438bda7c72247270ee116992703c49d80fb5639a))
+* **portal:** tell a rate limit apart from a wrong Ban ID ([#563](https://github.com/OneLiteFeatherNET/Blackhole/issues/563)) ([57ceeae](https://github.com/OneLiteFeatherNET/Blackhole/commit/57ceeaeaa912e55d96f7ff1fef72fbc895869b8f))
+* **publicbans:** keep the player uuid of imported vanilla bans ([#645](https://github.com/OneLiteFeatherNET/Blackhole/issues/645)) ([7b3b543](https://github.com/OneLiteFeatherNET/Blackhole/commit/7b3b543dd5d7d4c97f966c5a7be4d17d370e0df1))
+* **velocity:** bound the backend profile read on login and chat ([#568](https://github.com/OneLiteFeatherNET/Blackhole/issues/568)) ([e670472](https://github.com/OneLiteFeatherNET/Blackhole/commit/e6704724e8073e18cc5956d793dd7d9dcc1f9f5f))
+* **velocity:** bound the bus queue and distrust a slow consumer ([#573](https://github.com/OneLiteFeatherNET/Blackhole/issues/573)) ([7e7b5c3](https://github.com/OneLiteFeatherNET/Blackhole/commit/7e7b5c3bedcb05520aba69c5f348ebe03064dfc7))
+* **velocity:** close the login-window ban race ([#570](https://github.com/OneLiteFeatherNET/Blackhole/issues/570)) ([e5194be](https://github.com/OneLiteFeatherNET/Blackhole/commit/e5194be0a74d06dbf445d3263a99e00382882ccf))
+* **velocity:** escape staff reasons on player screens ([#576](https://github.com/OneLiteFeatherNET/Blackhole/issues/576)) ([755b749](https://github.com/OneLiteFeatherNET/Blackhole/commit/755b74992aae2767ce456567227f9deb6b219677))
+* **velocity:** fail loudly when initialisation fails ([#575](https://github.com/OneLiteFeatherNET/Blackhole/issues/575)) ([bbc9812](https://github.com/OneLiteFeatherNET/Blackhole/commit/bbc981275a0cae6e11a1f68b13fd85a0c00cbce8))
+* **velocity:** forget denied logins and bound the punishment mirror ([#572](https://github.com/OneLiteFeatherNET/Blackhole/issues/572)) ([1d25396](https://github.com/OneLiteFeatherNET/Blackhole/commit/1d253968bdd89d0ca708892df5c31df86d1a522a))
+* **velocity:** log owner hashes instead of player names ([#577](https://github.com/OneLiteFeatherNET/Blackhole/issues/577)) ([7b851ba](https://github.com/OneLiteFeatherNET/Blackhole/commit/7b851ba81d8f357d9eabebecdbcf2371e14ad5ca))
+* **velocity:** log owner ids instead of player names ([7b851ba](https://github.com/OneLiteFeatherNET/Blackhole/commit/7b851ba81d8f357d9eabebecdbcf2371e14ad5ca))
+* **velocity:** run the chat signal off the event thread ([#564](https://github.com/OneLiteFeatherNET/Blackhole/issues/564)) ([94662b3](https://github.com/OneLiteFeatherNET/Blackhole/commit/94662b35a9aedfa66a6533afb4ece839de4a4cb3))
+* **velocity:** single-flight the token refresh ([#569](https://github.com/OneLiteFeatherNET/Blackhole/issues/569)) ([06e442f](https://github.com/OneLiteFeatherNET/Blackhole/commit/06e442fb3002386f3ec1051364495e9b14436f0f))
+* **velocity:** stop delivering chat when mute state is unknown ([#561](https://github.com/OneLiteFeatherNET/Blackhole/issues/561)) ([65b1126](https://github.com/OneLiteFeatherNET/Blackhole/commit/65b112609c4dd226f45c04586acf7bc5458843ac))
+* **web:** fix focus, search, filter and player title issues ([#546](https://github.com/OneLiteFeatherNET/Blackhole/issues/546)) ([4837f0d](https://github.com/OneLiteFeatherNET/Blackhole/commit/4837f0d028b83a24369d3413f53cf1309f65a55a))
+
+
+### Documentation
+
+* describe the join guard and the case timeline ([#640](https://github.com/OneLiteFeatherNET/Blackhole/issues/640)) ([c209db8](https://github.com/OneLiteFeatherNET/Blackhole/commit/c209db8108b3fa2ac9ea6da250b53e695e307338))
+* **openspec:** archive shipped changes ([#639](https://github.com/OneLiteFeatherNET/Blackhole/issues/639)) ([9e561f4](https://github.com/OneLiteFeatherNET/Blackhole/commit/9e561f4c0ff634fca4388338ef7156d63ae2bc9a))
+* **openspec:** propose add-integration-evidence ([#556](https://github.com/OneLiteFeatherNET/Blackhole/issues/556)) ([b3a8f16](https://github.com/OneLiteFeatherNET/Blackhole/commit/b3a8f166dbd0dbe5d47a2ecfab126eea9195c67b))
+* **openspec:** propose add-portal-bot-challenge ([#542](https://github.com/OneLiteFeatherNET/Blackhole/issues/542)) ([e8fe535](https://github.com/OneLiteFeatherNET/Blackhole/commit/e8fe5356340c3871c8d5ce8e77b813dfe60de755))
+* **openspec:** propose add-staff-panel-read-endpoints ([#545](https://github.com/OneLiteFeatherNET/Blackhole/issues/545)) ([8fa7878](https://github.com/OneLiteFeatherNET/Blackhole/commit/8fa7878c0ee2fc24b3938688c83ce6695107d8de))
+* **openspec:** propose add-vulcan-bridge ([#557](https://github.com/OneLiteFeatherNET/Blackhole/issues/557)) ([22be33d](https://github.com/OneLiteFeatherNET/Blackhole/commit/22be33d7bec05145d9947c4b49693f273fe9508d))
+* **openspec:** propose restructure-staff-panel ([#543](https://github.com/OneLiteFeatherNET/Blackhole/issues/543)) ([8c5f775](https://github.com/OneLiteFeatherNET/Blackhole/commit/8c5f7753086b022dd5916fb32043c99268a46458))
+
 ## [2.3.0](https://github.com/OneLiteFeatherNET/Blackhole/compare/v2.2.0...v2.3.0) (2026-11-01)
 
 
