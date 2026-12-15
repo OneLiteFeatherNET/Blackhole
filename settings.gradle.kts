@@ -58,7 +58,7 @@ dependencyResolutionManagement {
             version("janino", "3.1.12")
             version("awssdk", "2.59.5")
             // Discord gateway client for the bot (discord module). Pinned on purpose: bump after checking Maven Central and the 2 week age rule.
-            version("jda", "6.7.0")
+            version("jda", "6.8.0")
             // NATS client for the domain event bus (backend and Discord bot). Pinned on purpose: bump after checking Maven Central and the 2 week age rule.
             version("jnats", "2.27.0")
             // Error reporting of the velocity plugin. Pinned on purpose: 8.62.0 is younger than the 2 week age rule, bump after it is old enough.
