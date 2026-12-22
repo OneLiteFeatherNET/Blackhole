@@ -4,7 +4,7 @@
     "github>OneLiteFeatherNET/renovate:default(OneLiteFeatherNET/blackhole-maintainers)"
   ],
   "constraints": {
-    "npm": "^11"
+    "npm": "^12.0.0"
   },
   "packageRules": [
     {
